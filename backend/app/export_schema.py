@@ -7,21 +7,21 @@ import json
 from pathlib import Path
 
 from contracts import (
-    ClimateMetrics, LLMOutput, MarketMetrics, RecommendRequest,
-    RecommendResponse, ScoredRotation, SoilRotationMetrics,
+    MetricasClima, SalidaLLM, MetricasMercado, SolicitudRecomendacion,
+    RespuestaRecomendacion, RotacionPuntuada, MetricasRotacionSuelo,
 )
 
 OUT = Path(__file__).resolve().parents[2] / "docs" / "schemas"
 OUT.mkdir(parents=True, exist_ok=True)
 
 MODELS = {
-    "recommend_request": RecommendRequest,
-    "recommend_response": RecommendResponse,
-    "climate_metrics": ClimateMetrics,
-    "soil_rotation_metrics": SoilRotationMetrics,
-    "market_metrics": MarketMetrics,
-    "scored_rotation": ScoredRotation,
-    "llm_output": LLMOutput,
+    "recomendar_request": SolicitudRecomendacion,
+    "recomendar_response": RespuestaRecomendacion,
+    "clima_metrics": MetricasClima,
+    "suelo_rotacion_metrics": MetricasRotacionSuelo,
+    "mercado_metrics": MetricasMercado,
+    "scored_rotacion": RotacionPuntuada,
+    "llm_output": SalidaLLM,
 }
 
 for name, model in MODELS.items():

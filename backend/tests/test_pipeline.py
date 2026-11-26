@@ -6,68 +6,68 @@ from unittest.mock import AsyncMock, patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from orchestrator.pipeline import run_pipeline  # noqa: E402
+from orchestrator.pipeline import ejecutar_flujo  # noqa: E402
 
 
-def test_pipeline_returns_agent_analyses_discussion_and_final_verdict():
-    climate = {"candidateCrops": ["Sorghum"], "climateScore": 82, "reasons": ["Dry summers"]}
-    soil = {
-        "recommendedRotation": "Sorghum → Soybean",
-        "soilScore": 76,
-        "reasons": ["Includes a legume"],
+def test_pipeline_returns_agente_analisis_discusion_and_final_veredicto():
+    clima = {"cultivosCandidatos": ["Sorgo"], "puntajeClima": 82, "razones": ["Veranos secos"]}
+    suelo = {
+        "rotacionRecomendada": "Sorgo → Soja",
+        "puntajeSuelo": 76,
+        "razones": ["Incluye una leguminosa"],
     }
-    market = {"bestMarketCrop": "Cotton", "marketScore": 68, "reasons": ["Texas-wide data"]}
-    discussion = {
+    mercado = {"mejorCultivoMercado": "Algodón", "puntajeMercado": 68, "razones": ["Datos de todo Texas"]}
+    discusion = {
         name: {
-            "agrees_with": ["Review water needs"],
+            "agrees_with": ["Revisar las necesidades de agua"],
             "disagreements": [],
-            "final_position": "Sorghum is a reasonable option.",
+            "final_position": "El sorgo es una opción razonable.",
         }
-        for name in ("climate", "soil", "market")
+        for name in ("clima", "suelo", "mercado")
     }
     judge = {
-        "bestCropToGrow": "Sorghum",
-        "bestCropToSell": "Cotton",
-        "recommendedRotation": "Sorghum → Soybean",
-        "bestOverallCrop": "Sorghum",
-        "reasoning": "Sorghum fits the climate results. Check local soil before planting.",
-        "confidence": "medium",
-        "thingsToConsider": ["Confirm local soil conditions."],
-        "gaps": [],
+        "mejorCultivoParaSembrar": "Sorgo",
+        "mejorCultivoParaVender": "Algodón",
+        "rotacionRecomendada": "Sorgo → Soja",
+        "mejorCultivoGeneral": "Sorgo",
+        "razonamiento": "El sorgo se ajusta a los resultados climáticos. Revisa el suelo local antes de sembrar.",
+        "confianza": "medio",
+        "cosasAConsiderar": ["Confirma las condiciones locales del suelo."],
+        "faltantes": [],
     }
 
     with (
-        patch("agents.climate.agent.run", return_value=climate),
-        patch("agents.soil.agent.run", return_value=soil),
-        patch("agents.market.agent.run", return_value=market),
-        patch("orchestrator.pipeline.discuss", new_callable=AsyncMock, return_value=discussion),
+        patch("agents.climate.agente.run", return_value=clima),
+        patch("agents.soil.agente.run", return_value=suelo),
+        patch("agents.market.agente.run", return_value=mercado),
+        patch("orchestrator.pipeline.discuss", new_callable=AsyncMock, return_value=discusion),
         patch("orchestrator.pipeline.judge", return_value=judge),
     ):
-        report = asyncio.run(run_pipeline(33.543, -101.843, "Water Saving"))
+        informe = asyncio.run(ejecutar_flujo(33.543, -101.843, "Ahorro de agua"))
 
-    assert report.climate.recommendation == "Sorghum"
-    assert report.soil.score == 76
-    assert report.market.recommendation == "Cotton"
-    assert report.discussion["climate"].position == "Sorghum is a reasonable option."
-    assert report.verdict.best_crop_to_grow == "Sorghum"
-    assert report.verdict.things_to_consider == ["Confirm local soil conditions."]
-    assert report.verdict.judge_used is True
+    assert informe.clima.recomendacion == "Sorgo"
+    assert informe.suelo.puntaje == 76
+    assert informe.mercado.recomendacion == "Algodón"
+    assert informe.discusion["clima"].position == "El sorgo es una opción razonable."
+    assert informe.veredicto.mejor_cultivo_para_sembrar == "Sorgo"
+    assert informe.veredicto.cosas_a_considerar == ["Confirma las condiciones locales del suelo."]
+    assert informe.veredicto.juez_usado is True
 
 
-def test_pipeline_marks_fallback_verdict_low_confidence():
-    climate = {"candidateCrops": ["Sorghum"], "climateScore": 82, "reasons": []}
-    soil = {"recommendedRotation": "Sorghum → Soybean", "soilScore": 76, "reasons": []}
-    market = {"bestMarketCrop": "Cotton", "marketScore": 68, "reasons": []}
+def test_pipeline_marks_respaldo_veredicto_bajo_confianza():
+    clima = {"cultivosCandidatos": ["Sorgo"], "puntajeClima": 82, "razones": []}
+    suelo = {"rotacionRecomendada": "Sorgo → Soja", "puntajeSuelo": 76, "razones": []}
+    mercado = {"mejorCultivoMercado": "Algodón", "puntajeMercado": 68, "razones": []}
 
     with (
-        patch("agents.climate.agent.run", return_value=climate),
-        patch("agents.soil.agent.run", return_value=soil),
-        patch("agents.market.agent.run", return_value=market),
+        patch("agents.climate.agente.run", return_value=clima),
+        patch("agents.soil.agente.run", return_value=suelo),
+        patch("agents.market.agente.run", return_value=mercado),
         patch("orchestrator.pipeline.discuss", new_callable=AsyncMock, return_value={}),
-        patch("orchestrator.pipeline.judge", side_effect=RuntimeError("judge unavailable")),
+        patch("orchestrator.pipeline.judge", side_effect=RuntimeError("juez no disponible")),
     ):
-        report = asyncio.run(run_pipeline(33.5, -101.8, "Balanced"))
+        informe = asyncio.run(ejecutar_flujo(33.5, -101.8, "Equilibrado"))
 
-    assert report.verdict.judge_used is False
-    assert report.verdict.confidence == "low"
-    assert "The final judge could not complete its review." in report.verdict.gaps
+    assert informe.veredicto.juez_usado is False
+    assert informe.veredicto.confianza == "bajo"
+    assert "El juez final no pudo completar su revisión." in informe.veredicto.faltantes

@@ -1,18 +1,18 @@
-import { RATING_DOT, RATING_WORDS, rating } from "@/data/labels";
-import type { Rotation } from "@/types/recommendation";
+import { PUNTO_CALIFICACION, PALABRAS_CALIFICACION, calificacion } from "@/data/labels";
+import type { Rotacion } from "@/types/recommendation";
 
 function Indicator({
-  label,
+  etiqueta,
   meaning,
-  score,
+  puntaje,
   compact,
 }: {
-  label: string;
+  etiqueta: string;
   meaning?: string;
-  score: number;
+  puntaje: number;
   compact?: boolean;
 }) {
-  const r = rating(score);
+  const r = calificacion(puntaje);
   return (
     <li
       className={`flex items-center justify-between gap-3 rounded-lg bg-foam ${
@@ -20,45 +20,45 @@ function Indicator({
       }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-navy">{label}</p>
+        <p className="text-sm font-bold text-navy">{etiqueta}</p>
         {!compact && meaning && (
           <p className="text-xs leading-snug text-navy/70">{meaning}</p>
         )}
       </div>
       <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold">
-        <span className={`h-2.5 w-2.5 rounded-full ${RATING_DOT[r]}`} aria-hidden="true" />
-        <span className="sr-only">{RATING_WORDS[r]}: </span>
-        {score}
+        <span className={`h-2.5 w-2.5 rounded-full ${PUNTO_CALIFICACION[r]}`} aria-hidden="true" />
+        <span className="sr-only">{PALABRAS_CALIFICACION[r]}: </span>
+        {puntaje}
       </span>
     </li>
   );
 }
 
 export default function Indicators({
-  scores,
+  puntajes,
   compact = false,
 }: {
-  scores: Rotation["scores"];
+  puntajes: Rotacion["puntajes"];
   compact?: boolean;
 }) {
   return (
     <ul className={`flex flex-col ${compact ? "gap-1.5" : "gap-2"}`}>
       <Indicator
-        label="Climate"
-        meaning="Weather fit and how much water crops may need."
-        score={scores.climate}
+        etiqueta="Clima"
+        meaning="Aptitud climática y cuánta agua pueden necesitar los cultivos."
+        puntaje={puntajes.clima}
         compact={compact}
       />
       <Indicator
-        label="Soil"
-        meaning="How this rotation may protect and support the soil."
-        score={scores.soil}
+        etiqueta="Suelo"
+        meaning="Cómo esta rotación puede proteger y favorecer el suelo."
+        puntaje={puntajes.suelo}
         compact={compact}
       />
       <Indicator
-        label="Market"
-        meaning="Example crop demand and earning potential, before costs."
-        score={scores.market}
+        etiqueta="Mercado"
+        meaning="Demanda de cultivos de ejemplo y potencial de ingresos, antes de costos."
+        puntaje={puntajes.mercado}
         compact={compact}
       />
     </ul>

@@ -1,15 +1,15 @@
 # NDVI
 
-Vegetation index that measures crop health and vigor.
+Índice de vegetación que mide la salud y el vigor de los cultivos.
 
-# Evapotranspiration
+# Evapotranspiración
 
-Water loss from soil and plants to the atmosphere.
+Pérdida de agua del suelo y las plantas a la atmósfera.
 
-# Anomaly
+# Anomalía
 
-Difference between observed and historical conditions.
+Diferencia entre las condiciones observadas y las históricas.
 
-# Bare Soil
+# Suelo desnudo
 
-Periods when fields have little or no vegetation cover.
+Períodos en los que los campos tienen poca o ninguna cobertura vegetal.

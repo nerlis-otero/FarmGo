@@ -4,8 +4,8 @@ URL = "https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest"
 LAT, LON = 31.5, -97.1
 
 query = f"""
-SELECT TOP 5 mu.mukey, mu.muname, mu.farmlndcl,
-       co.compname, co.comppct_r, co.drainagecl, co.slope_r, co.hydgrp
+SELECT MEJOR 5 mu.mukey, mu.muname, mu.farmlndcl,
+       co.compname, co.comppct_r, co.drainagecl, co.pendiente_r, co.hydgrp
 FROM mapunit mu
 INNER JOIN component co ON co.mukey = mu.mukey
 WHERE mu.mukey IN (

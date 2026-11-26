@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from orchestrator.pipeline import run_pipeline
+from orchestrator.pipeline import ejecutar_flujo
 from chatbot import router as chat_router
 
 app = FastAPI(title="Cambio de campo - Backend")
@@ -25,20 +25,20 @@ app.add_middleware(
 app.include_router(chat_router)
 
 
-class RecommendRequest(BaseModel):
+class SolicitudRecomendacion(BaseModel):
     lat: float
     lon: float
-    priority: Literal["profit", "water_saving", "soil_health", "balanced"] = "balanced"
+    prioridad: Literal["ganancia", "agua_ahorro", "suelo_salud", "equilibrado"] = "equilibrado"
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+@app.get("/salud")
+def salud():
+    return {"status": "regular"}
 
 
-@app.post("/recommend")
-async def recommend_endpoint(req: RecommendRequest):
+@app.post("/recomendar")
+async def recomendar_endpoint(req: SolicitudRecomendacion):
     try:
-        return await run_pipeline(req.lat, req.lon, req.priority)
+        return await ejecutar_flujo(req.lat, req.lon, req.prioridad)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

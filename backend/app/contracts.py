@@ -5,7 +5,7 @@ Reglas:
 - Todos los módulos reciben y devuelven EXACTAMENTE estos modelos.
 - Si necesitas cambiar un campo, avisa al integrante 1 y actualiza este archivo,
   frontend/src/types/contracts.ts y docs/contracts.md en el mismo PR.
-- Los datos que falten NO se inventan: se dejan en None y se anotan en `gaps`.
+- Los datos que falten NO se inventan: se dejan en None y se anotan en `faltantes`.
 """
 from __future__ import annotations
 
@@ -18,59 +18,59 @@ from pydantic import BaseModel, Field, model_validator
 # ---------------------------------------------------------------------------
 # Identificadores fijos
 # ---------------------------------------------------------------------------
-class CropId(str, Enum):
-    corn = "corn"
-    cotton = "cotton"
-    sorghum = "sorghum"
-    soybean = "soybean"
-    wheat = "wheat"
-    peanut = "peanut"
-    oats_cover = "oats_cover"
-    forage_grass = "forage_grass"
+class IdCultivo(str, Enum):
+    maiz = "maiz"
+    algodon = "algodon"
+    sorgo = "sorgo"
+    soja = "soja"
+    trigo = "trigo"
+    mani = "mani"
+    avena_cobertura = "avena_cobertura"
+    pasto_forraje = "pasto_forraje"
 
 
-class Priority(str, Enum):
-    profit = "Profit"
-    water_saving = "Water Saving"
-    soil_health = "Soil Health"
-    balanced = "Balanced"
+class Prioridad(str, Enum):
+    ganancia = "Ganancia"
+    agua_ahorro = "Ahorro de agua"
+    suelo_salud = "Salud del suelo"
+    equilibrado = "Equilibrado"
 
 
 # Pesos por prioridad (propuesta inicial; ajustar en la reunión de arranque).
 # Cada fila debe sumar 1.0.
-PRIORITY_WEIGHTS: dict[Priority, dict[str, float]] = {
-    Priority.profit:       {"climate": 0.25, "soil": 0.15, "market": 0.60},
-    # water_saving: clima pesa 0.65 — sustentado por USDA-NRCS y FAO:
+PESOS_PRIORIDAD: dict[Prioridad, dict[str, float]] = {
+    Prioridad.ganancia:       {"clima": 0.25, "suelo": 0.15, "mercado": 0.60},
+    # agua_ahorro: clima pesa 0.65 — sustentado por USDA-NRCS y FAO:
     # en regiones con < 500 mm/año la tolerancia hídrica debe primar
     # sobre la salud de suelo y el mercado en la selección de cultivos.
-    Priority.water_saving: {"climate": 0.65, "soil": 0.20, "market": 0.15},
-    Priority.soil_health:  {"climate": 0.20, "soil": 0.60, "market": 0.20},
-    Priority.balanced:     {"climate": 0.35, "soil": 0.35, "market": 0.30},
+    Prioridad.agua_ahorro: {"clima": 0.65, "suelo": 0.20, "mercado": 0.15},
+    Prioridad.suelo_salud:  {"clima": 0.20, "suelo": 0.60, "mercado": 0.20},
+    Prioridad.equilibrado:     {"clima": 0.35, "suelo": 0.35, "mercado": 0.30},
 }
 
 
 # ---------------------------------------------------------------------------
 # Entrada
 # ---------------------------------------------------------------------------
-class Farm(BaseModel):
-    farm_id: str                       # farm_1, farm_2, farm_3 (o "custom")
+class Finca(BaseModel):
+    id_finca: str                       # finca_1, finca_2, finca_3 (o "personalizado")
     lat: float
     lon: float
     county_fips: str = Field(min_length=5, max_length=5)  # llave del clima
 
 
-class RecommendRequest(BaseModel):
-    """POST /recommend. Se envía farm_id O (lat y lon)."""
-    farm_id: Optional[str] = None
+class SolicitudRecomendacion(BaseModel):
+    """POST /recomendar. Se envía id_finca O (lat y lon)."""
+    id_finca: Optional[str] = None
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
-    priority: Priority
-    current_crops: list[CropId] = Field(default_factory=list)
+    prioridad: Prioridad
+    cultivos_actuales: list[IdCultivo] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _farm_or_point(self):
-        if not self.farm_id and (self.lat is None or self.lon is None):
-            raise ValueError("Envía farm_id o lat y lon")
+    def _finca_or_point(self):
+        if not self.id_finca and (self.lat is None or self.lon is None):
+            raise ValueError("Envía id_finca o lat y lon")
         if (self.lat is None) != (self.lon is None):
             raise ValueError("Envía lat y lon juntos")
         return self
@@ -79,182 +79,182 @@ class RecommendRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Salidas de los módulos de datos
 # ---------------------------------------------------------------------------
-class ClimateMetrics(BaseModel):
+class MetricasClima(BaseModel):
     """Módulo del integrante 2. Fuentes: NASA POWER + NDVI de MODIS."""
     county_fips: str
     period_start_year: int
     period_end_year: int
-    seasonal_rain_mm: dict[Literal["winter", "spring", "summer", "fall"], float]
-    mean_temp_c_by_month: list[float] = Field(min_length=12, max_length=12)
-    dry_months: int = Field(ge=0, le=12)
+    seasonal_lluvia_mm: dict[Literal["winter", "spring", "summer", "fall"], float]
+    mean_temp_c_by_mes: list[float] = Field(min_length=12, max_length=12)
+    seco_meses: int = Field(ge=0, le=12)
     # Humedad del suelo de POWER: MODELADA, no observada por satélite.
-    soil_moisture_modeled_by_month: Optional[list[float]] = Field(default=None, min_length=12, max_length=12)
+    suelo_humedad_modeled_by_mes: Optional[list[float]] = Field(default=None, min_length=12, max_length=12)
     ndvi_monthly: Optional[list[Optional[float]]] = Field(default=None, min_length=12, max_length=12)
-    bare_field_months: list[int] = Field(default_factory=list)  # meses 1-12 con NDVI bajo
-    gaps: list[str] = Field(default_factory=list)
+    bare_campo_meses: list[int] = Field(default_factory=list)  # meses 1-12 con NDVI bajo
+    faltantes: list[str] = Field(default_factory=list)
 
 
-class SoilMetrics(BaseModel):
-    """Fuente: SSURGO (Soil Data Access)."""
-    texture: Optional[str] = None
-    drainage_class: Optional[str] = None
-    organic_matter_pct: Optional[float] = None
-    slope_pct: Optional[float] = None
-    erodibility_k: Optional[float] = None
+class MetricasSuelo(BaseModel):
+    """Fuente: SSURGO (Suelo Datos Access)."""
+    textura: Optional[str] = None
+    drenaje_class: Optional[str] = None
+    organico_materia_pct: Optional[float] = None
+    pendiente_pct: Optional[float] = None
+    erodabilidad_k: Optional[float] = None
 
 
-class CropHistoryItem(BaseModel):
+class CultivoHistorialItem(BaseModel):
     year: int
-    crop_id: Optional[CropId] = None   # None si el cultivo no está en nuestra lista
+    id_cultivo: Optional[IdCultivo] = None   # None si el cultivo no está en nuestra lista
     cdl_name: str                      # nombre original de CropScape
 
 
-class SoilRotationMetrics(BaseModel):
+class MetricasRotacionSuelo(BaseModel):
     """Módulo del integrante 3. Fuentes: SSURGO + CropScape."""
-    soil: SoilMetrics
-    crop_history: list[CropHistoryItem] = Field(default_factory=list)
-    current_rotation: Optional[list[CropId]] = None  # deducida del historial
-    gaps: list[str] = Field(default_factory=list)
+    suelo: MetricasSuelo
+    historial_cultivos: list[CultivoHistorialItem] = Field(default_factory=list)
+    actual_rotacion: Optional[list[IdCultivo]] = None  # deducida del historial
+    faltantes: list[str] = Field(default_factory=list)
 
 
-class CropMarket(BaseModel):
-    price: Optional[float] = None
-    price_unit: Optional[str] = None          # ej. "USD/bushel"
-    typical_yield: Optional[float] = None
-    yield_unit: Optional[str] = None          # ej. "bushels/acre"
-    price_trend: Optional[Literal["up", "flat", "down"]] = None
-    revenue_per_acre: Optional[float] = None  # USD/acre, ingreso bruto estimado
+class CultivoMercado(BaseModel):
+    precio: Optional[float] = None
+    precio_unit: Optional[str] = None          # ej. "USD/bushel"
+    typical_rendimiento: Optional[float] = None
+    rendimiento_unit: Optional[str] = None          # ej. "bushels/acre"
+    precio_tendencia: Optional[Literal["alza", "estable", "baja"]] = None
+    ingreso_por_acre: Optional[float] = None  # USD/acre, ingreso bruto estimado
 
 
-class MarketMetrics(BaseModel):
+class MetricasMercado(BaseModel):
     """Módulo del integrante 4. Fuente: USDA NASS QuickStats."""
-    crops: dict[CropId, CropMarket]
-    gaps: list[str] = Field(default_factory=list)
+    cultivos: dict[IdCultivo, CultivoMercado]
+    faltantes: list[str] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
 # Motor de puntuación (código, integrante 3) y modelo de lenguaje (integrante 1)
 # ---------------------------------------------------------------------------
-class DimensionScores(BaseModel):
-    climate: float = Field(ge=0, le=100)
-    soil: float = Field(ge=0, le=100)
-    market: float = Field(ge=0, le=100)
-    total: float = Field(ge=0, le=100)  # suma ponderada según PRIORITY_WEIGHTS
+class PuntajesDimension(BaseModel):
+    clima: float = Field(ge=0, le=100)
+    suelo: float = Field(ge=0, le=100)
+    mercado: float = Field(ge=0, le=100)
+    total: float = Field(ge=0, le=100)  # suma ponderada según PESOS_PRIORIDAD
 
 
-class ScoredRotation(BaseModel):
+class RotacionPuntuada(BaseModel):
     """Salida del motor de puntuación. El modelo de lenguaje NO calcula esto."""
-    id: str                            # "current", "rot_01", "rot_02"...
-    label: str
-    sequence: list[CropId] = Field(min_length=1)  # 3 temporadas
-    is_current: bool
-    scores: DimensionScores
-    rules_applied: list[str] = Field(default_factory=list)  # ej. "legume_after_cereal"
-    facts: list[str] = Field(default_factory=list)          # hechos con cifras, citables
+    id: str                            # "actual", "rot_01", "rot_02"...
+    etiqueta: str
+    secuencia: list[IdCultivo] = Field(min_length=1)  # 3 temporadas
+    es_actual: bool
+    puntajes: PuntajesDimension
+    reglas_aplicadas: list[str] = Field(default_factory=list)  # ej. "legume_after_cereal"
+    hechos: list[str] = Field(default_factory=list)          # hechos con cifras, citables
 
 
-class LLMRotationExplanation(BaseModel):
+class ExplicacionRotacionLLM(BaseModel):
     """Lo único que devuelve el modelo de lenguaje, por rotación."""
-    rotation_id: str
-    why: str
-    evidence: list[str]
-    benefits: list[str]
-    gaps: list[str]
-    risks: list[str]
+    rotacion_id: str
+    porque: str
+    evidencia: list[str]
+    beneficios: list[str]
+    faltantes: list[str]
+    riesgos: list[str]
 
 
-class LLMOutput(BaseModel):
-    explanations: list[LLMRotationExplanation]
+class SalidaLLM(BaseModel):
+    explanations: list[ExplicacionRotacionLLM]
 
 
 # ---------------------------------------------------------------------------
-# Salida final de POST /recommend
+# Salida final de POST /recomendar
 # ---------------------------------------------------------------------------
-class RotationResult(BaseModel):
+class ResultadoRotacion(BaseModel):
     id: str
-    label: str
-    sequence: list[CropId]
-    is_current: bool
-    scores: DimensionScores
-    why: str
-    evidence: list[str]
-    benefits: list[str]
-    gaps: list[str]
-    risks: list[str]
+    etiqueta: str
+    secuencia: list[IdCultivo]
+    es_actual: bool
+    puntajes: PuntajesDimension
+    porque: str
+    evidencia: list[str]
+    beneficios: list[str]
+    faltantes: list[str]
+    riesgos: list[str]
 
 
-class AgentAnalysisSummary(BaseModel):
-    status: Literal["complete", "unavailable"]
-    score: Optional[float] = Field(default=None, ge=0, le=100)
-    recommendation: Optional[str] = None
+class ResumenAnalisisAgente(BaseModel):
+    status: Literal["completo", "no_disponible"]
+    puntaje: Optional[float] = Field(default=None, ge=0, le=100)
+    recomendacion: Optional[str] = None
     alternatives: list[str] = Field(default_factory=list)
-    reasons: list[str] = Field(default_factory=list)
+    razones: list[str] = Field(default_factory=list)
     error: Optional[str] = None
 
 
-class AgentDiscussionSummary(BaseModel):
+class ResumenDiscusionAgente(BaseModel):
     agreements: list[str] = Field(default_factory=list)
     disagreements: list[str] = Field(default_factory=list)
     position: Optional[str] = None
     error: Optional[str] = None
 
 
-class FarmerVerdict(BaseModel):
-    best_crop_to_grow: Optional[str] = None
-    best_crop_to_sell: Optional[str] = None
-    recommended_rotation: Optional[str] = None
-    best_overall_crop: Optional[str] = None
-    reasoning: str
-    confidence: Literal["low", "medium", "high"]
-    things_to_consider: list[str] = Field(default_factory=list)
-    gaps: list[str] = Field(default_factory=list)
-    judge_used: bool
+class VeredictoAgricultor(BaseModel):
+    mejor_cultivo_para_sembrar: Optional[str] = None
+    mejor_cultivo_para_vender: Optional[str] = None
+    rotacion_recomendada: Optional[str] = None
+    mejor_cultivo_general: Optional[str] = None
+    razonamiento: str
+    confianza: Literal["bajo", "medio", "alto"]
+    cosas_a_considerar: list[str] = Field(default_factory=list)
+    faltantes: list[str] = Field(default_factory=list)
+    juez_usado: bool
 
 
-class MultiAgentReport(BaseModel):
-    climate: AgentAnalysisSummary
-    soil: AgentAnalysisSummary
-    market: AgentAnalysisSummary
-    discussion: dict[str, AgentDiscussionSummary]
-    verdict: FarmerVerdict
+class InformeMultiAgente(BaseModel):
+    clima: ResumenAnalisisAgente
+    suelo: ResumenAnalisisAgente
+    mercado: ResumenAnalisisAgente
+    discusion: dict[str, ResumenDiscusionAgente]
+    veredicto: VeredictoAgricultor
 
 
-class RecommendResponse(BaseModel):
-    farm_id: str
-    priority: Priority
-    best_rotation_id: str
-    rotations: list[RotationResult] = Field(min_length=3, max_length=3)
-    data_notes: list[str] = Field(default_factory=list)  # ej. "Humedad del suelo modelada"
+class RespuestaRecomendacion(BaseModel):
+    id_finca: str
+    prioridad: Prioridad
+    id_mejor_rotacion: str
+    rotaciones: list[ResultadoRotacion] = Field(min_length=3, max_length=3)
+    notas_datos: list[str] = Field(default_factory=list)  # ej. "Humedad del suelo modelada"
     disclaimer: str
-    agent_report: Optional[MultiAgentReport] = None
+    informe_agente: Optional[InformeMultiAgente] = None
 
 
 # ---------------------------------------------------------------------------
 # Firmas de funciones (cada módulo implementa la suya)
 # ---------------------------------------------------------------------------
-class ClimateModule(Protocol):          # integrante 2
-    def get_climate_metrics(self, lat: float, lon: float, county_fips: str) -> ClimateMetrics: ...
+class ModuloClima(Protocol):          # integrante 2
+    def obtener_metricas_clima(self, lat: float, lon: float, county_fips: str) -> MetricasClima: ...
 
 
-class SoilRotationModule(Protocol):     # integrante 3
-    def get_soil_rotation_metrics(self, lat: float, lon: float) -> SoilRotationMetrics: ...
+class ModuloRotacionSuelo(Protocol):     # integrante 3
+    def obtener_metricas_rotacion_suelo(self, lat: float, lon: float) -> MetricasRotacionSuelo: ...
 
 
-class MarketModule(Protocol):           # integrante 4
-    def get_market_metrics(self, crop_ids: list[CropId]) -> MarketMetrics: ...
+class ModuloMercado(Protocol):           # integrante 4
+    def obtener_metricas_mercado(self, cultivo_ids: list[IdCultivo]) -> MetricasMercado: ...
 
 
-class ScoringEngine(Protocol):          # integrante 3
-    def score_rotations(
+class MotorPuntuacion(Protocol):          # integrante 3
+    def puntaje_rotaciones(
         self,
-        priority: Priority,
-        climate: ClimateMetrics,
-        soil: SoilRotationMetrics,
-        market: MarketMetrics,
-    ) -> list[ScoredRotation]: ...      # siempre 3: la actual + 2 sugeridas
+        prioridad: Prioridad,
+        clima: MetricasClima,
+        suelo: MetricasRotacionSuelo,
+        mercado: MetricasMercado,
+    ) -> list[RotacionPuntuada]: ...      # siempre 3: la actual + 2 sugeridas
 
 
-class Explainer(Protocol):              # integrante 1
-    def explain_rotations(
-        self, priority: Priority, rotations: list[ScoredRotation]
-    ) -> LLMOutput: ...
+class Explicador(Protocol):              # integrante 1
+    def explain_rotaciones(
+        self, prioridad: Prioridad, rotaciones: list[RotacionPuntuada]
+    ) -> SalidaLLM: ...

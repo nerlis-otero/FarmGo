@@ -18,8 +18,8 @@ type Props = {
   value: Coords | null;
   onChange: (coords: Coords) => void;
   height?: number;
-  showLocateButton?: boolean; // false si tu página ya tiene su propio botón "Use my location"
-  showStatus?: boolean; // false si tu página ya muestra "Your location is not saved"
+  showLocateButton?: boolean; // false si tu página ya tiene su propio botón "Usar mi ubicación"
+  showStatus?: boolean; // false si tu página ya muestra "Tu ubicación no está guardada"
 };
 
 const DEFAULT_CENTER: [number, number] = [31.5, -99.5]; // Texas
@@ -56,7 +56,7 @@ export default function MapPicker({
     const latlng: [number, number] = [c.lat, c.lng];
 
     if (!markerRef.current) {
-      // divIcon: evita el bug clásico de Next.js donde no cargan las imágenes del pin por defecto
+      // divIcon: evita el bug clásico de Next.js donde no cargan las imágenes del marcador por defecto
       const icon = L.divIcon({
         className: "",
         html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:${MARKER_COLOR};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-45deg)"></div>`,
@@ -156,13 +156,13 @@ export default function MapPicker({
     placeMarker(value, changedFromOutside);
   }, [value, placeMarker]);
 
-  const useMyLocation = () => {
+  const useMyUbicacion = () => {
     if (!("geolocation" in navigator)) {
-      setStatus("Your browser can't share location. Tap the map to mark your farm.");
+      setStatus("Tu navegador no puede compartir la ubicación. Toca el mapa para marcar tu finca.");
       return;
     }
     setLocating(true);
-    setStatus("Finding your location…");
+    setStatus("Buscando tu ubicación…");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c: Coords = {
@@ -175,18 +175,18 @@ export default function MapPicker({
         setLocating(false);
         setStatus(
           c.accuracy! > 100
-            ? `Approximate location (±${c.accuracy} m). Drag the pin to your exact field.`
-            : `Location found (±${c.accuracy} m). Drag the pin if you need to adjust it.`
+            ? `Ubicación aproximada (±${c.accuracy} m). Arrastra el marcador a tu parcela exacta.`
+            : `Ubicacion encontrada (±${c.accuracy} m). Arrastra el marcador si necesitas ajustarlo.`
         );
       },
       (err) => {
         setLocating(false);
         setStatus(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission is blocked. Allow it in the browser, or tap the map to mark your farm."
+            ? "El permiso de ubicación está bloqueado. Permítelo en el navegador o toca el mapa para marcar tu finca."
             : err.code === err.TIMEOUT
-            ? "Finding your location took too long. Try again or tap the map."
-            : "We couldn't get your location. Tap the map to mark your farm."
+            ? "Obtener tu ubicación tardó demasiado. Inténtalo de nuevo o toca el mapa."
+            : "No pudimos obtener tu ubicación. Toca el mapa para marcar tu finca."
         );
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -198,25 +198,25 @@ export default function MapPicker({
       {showLocateButton && (
         <button
           type="button"
-          onClick={useMyLocation}
+          onClick={useMyUbicacion}
           disabled={locating}
           style={{ marginBottom: 12 }}
         >
-          {locating ? "Locating…" : "Use my location"}
+          {locating ? "Localizando…" : "Usar mi ubicación"}
         </button>
       )}
 
       <div
         ref={containerRef}
         style={{ height, width: "100%", borderRadius: 12, overflow: "hidden", zIndex: 0 }}
-        aria-label="Map to mark your farm location"
+        aria-label="Mapa para marcar la ubicación de tu finca"
       />
 
       {showStatus && (
         <p aria-live="polite" style={{ marginTop: 8 }}>
           {value
-            ? `Marked: ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}. ${status}`
-            : status || "Your location is not saved."}
+            ? `Marcado: ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}. ${status}`
+            : status || "Tu ubicación no está guardada."}
         </p>
       )}
     </div>

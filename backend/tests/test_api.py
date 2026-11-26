@@ -10,130 +10,130 @@ sys.path.insert(0, str(ROOT / "backend"))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.contracts import (  # noqa: E402
-    AgentAnalysisSummary,
-    FarmerVerdict,
-    MultiAgentReport,
-    RecommendResponse,
+    ResumenAnalisisAgente,
+    VeredictoAgricultor,
+    InformeMultiAgente,
+    RespuestaRecomendacion,
 )
 from app.main import app  # noqa: E402
 
 client = TestClient(app)
 
 
-def load_mock():
+def cargar_simulacion():
     return json.loads((ROOT / "data" / "mocks" / "recommend_farm_1.json").read_text())
 
 
-def test_health():
-    r = client.get("/health")
+def test_salud():
+    r = client.get("/salud")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    assert r.json() == {"status": "regular"}
 
 
-def test_farms():
-    r = client.get("/farms")
+def test_fincas():
+    r = client.get("/fincas")
     assert r.status_code == 200
-    assert {f["farm_id"] for f in r.json()} == {"farm_1", "farm_2", "farm_3"}
+    assert {f["id_finca"] for f in r.json()} == {"finca_1", "finca_2", "finca_3"}
 
 
-def test_recommend_returns_three_rotations():
-    r = client.post("/recommend", json={"farm_id": "farm_1", "priority": "Water Saving"})
+def test_recomendar_returns_three_rotaciones():
+    r = client.post("/recomendar", json={"id_finca": "finca_1", "prioridad": "Ahorro de agua"})
     assert r.status_code == 200
-    data = r.json()
-    assert len(data["rotations"]) == 3
-    assert sum(x["is_current"] for x in data["rotations"]) == 1
-    assert data["best_rotation_id"] in {x["id"] for x in data["rotations"]}
-    current = next(rotation for rotation in data["rotations"] if rotation["is_current"])
-    assert current["sequence"] == []
-    assert current["scores"]["total"] == 0
-    assert data["best_rotation_id"] != current["id"]
+    datos = r.json()
+    assert len(datos["rotaciones"]) == 3
+    assert sum(x["es_actual"] for x in datos["rotaciones"]) == 1
+    assert datos["id_mejor_rotacion"] in {x["id"] for x in datos["rotaciones"]}
+    actual = next(rotacion for rotacion in datos["rotaciones"] if rotacion["es_actual"])
+    assert actual["secuencia"] == []
+    assert actual["puntajes"]["total"] == 0
+    assert datos["id_mejor_rotacion"] != actual["id"]
 
 
-def test_current_crops_update_sample_baseline_without_claiming_a_score():
+def test_actual_cultivos_update_ejemplo_baseline_without_claiming_a_puntaje():
     response = client.post(
-        "/recommend",
-        json={"farm_id": "farm_1", "priority": "Balanced", "current_crops": ["cotton"]},
+        "/recomendar",
+        json={"id_finca": "finca_1", "prioridad": "Equilibrado", "cultivos_actuales": ["algodon"]},
     )
     assert response.status_code == 200
-    current = next(rotation for rotation in response.json()["rotations"] if rotation["is_current"])
-    assert current["sequence"] == ["cotton"]
-    assert current["scores"]["total"] == 0
-    assert "does not score them" in current["why"]
+    actual = next(rotacion for rotacion in response.json()["rotaciones"] if rotacion["es_actual"])
+    assert actual["secuencia"] == ["algodon"]
+    assert actual["puntajes"]["total"] == 0
+    assert "no los puntúa" in actual["porque"]
 
 
-def test_priority_changes_totals():
-    a = client.post("/recommend", json={"farm_id": "farm_1", "priority": "Profit"}).json()
-    b = client.post("/recommend", json={"farm_id": "farm_1", "priority": "Soil Health"}).json()
-    assert a["priority"] == "Profit" and b["priority"] == "Soil Health"
-    assert [x["scores"]["total"] for x in a["rotations"]] != [x["scores"]["total"] for x in b["rotations"]]
+def test_prioridad_changes_totals():
+    a = client.post("/recomendar", json={"id_finca": "finca_1", "prioridad": "Ganancia"}).json()
+    b = client.post("/recomendar", json={"id_finca": "finca_1", "prioridad": "Salud del suelo"}).json()
+    assert a["prioridad"] == "Ganancia" and b["prioridad"] == "Salud del suelo"
+    assert [x["puntajes"]["total"] for x in a["rotaciones"]] != [x["puntajes"]["total"] for x in b["rotaciones"]]
 
 
-def test_recommend_with_point():
-    agent_report = MultiAgentReport(
-        climate=AgentAnalysisSummary(status="complete", score=80, recommendation="Sorghum"),
-        soil=AgentAnalysisSummary(status="complete", score=75, recommendation="Sorghum → Soybean"),
-        market=AgentAnalysisSummary(status="complete", score=65, recommendation="Cotton"),
-        discussion={},
-        verdict=FarmerVerdict(
-            best_crop_to_grow="Sorghum",
-            best_crop_to_sell="Cotton",
-            recommended_rotation="Sorghum → Soybean",
-            reasoning="Sorghum fits the climate results. Check local soil conditions before planting.",
-            confidence="medium",
-            things_to_consider=["Confirm local soil conditions."],
-            gaps=[],
-            judge_used=True,
+def test_recomendar_with_point():
+    informe_agente = InformeMultiAgente(
+        clima=ResumenAnalisisAgente(status="completo", puntaje=80, recomendacion="Sorgo"),
+        suelo=ResumenAnalisisAgente(status="completo", puntaje=75, recomendacion="Sorgo → Soja"),
+        mercado=ResumenAnalisisAgente(status="completo", puntaje=65, recomendacion="Algodon"),
+        discusion={},
+        veredicto=VeredictoAgricultor(
+            mejor_cultivo_para_sembrar="Sorgo",
+            mejor_cultivo_para_vender="Algodon",
+            rotacion_recomendada="Sorgo → Soja",
+            razonamiento="El sorgo se ajusta a los resultados climáticos. Revisa las condiciones locales del suelo antes de sembrar.",
+            confianza="medio",
+            cosas_a_considerar=["Confirma las condiciones locales del suelo."],
+            faltantes=[],
+            juez_usado=True,
         ),
     )
     with patch(
-        "app.main.recommend_for_location",
-        return_value=RecommendResponse(**load_mock()),
-    ) as recommend_location:
-        with patch("app.main.run_pipeline", new_callable=AsyncMock, return_value=agent_report):
+        "app.main.recomendar_para_ubicacion",
+        return_value=RespuestaRecomendacion(**cargar_simulacion()),
+    ) as recomendar_ubicacion:
+        with patch("app.main.ejecutar_flujo", new_callable=AsyncMock, return_value=informe_agente):
             r = client.post(
-                "/recommend",
+                "/recomendar",
                 json={
                     "lat": 33.5,
                     "lon": -101.8,
-                    "priority": "Balanced",
-                    "current_crops": ["cotton"],
+                    "prioridad": "Equilibrado",
+                    "cultivos_actuales": ["algodon"],
                 },
             )
     assert r.status_code == 200
-    recommend_location.assert_called_once()
-    assert recommend_location.call_args.args == (
+    recomendar_ubicacion.assert_called_once()
+    assert recomendar_ubicacion.call_args.args == (
         33.5,
         -101.8,
-        "Balanced",
-        ["cotton"],
+        "Equilibrado",
+        ["algodon"],
     )
-    assert r.json()["agent_report"]["verdict"]["best_crop_to_grow"] == "Sorghum"
-    assert r.json()["agent_report"]["verdict"]["things_to_consider"] == [
-        "Confirm local soil conditions."
+    assert r.json()["informe_agente"]["veredicto"]["mejor_cultivo_para_sembrar"] == "Sorgo"
+    assert r.json()["informe_agente"]["veredicto"]["cosas_a_considerar"] == [
+        "Confirma las condiciones locales del suelo."
     ]
 
 
-def test_location_data_failure_returns_service_unavailable():
-    with patch("app.main.recommend_for_location", side_effect=ValueError("NASA is unavailable")):
-        r = client.post("/recommend", json={"lat": 33.5, "lon": -101.8, "priority": "Balanced"})
+def test_ubicacion_datos_failure_returns_service_no_disponible():
+    with patch("app.main.recomendar_para_ubicacion", side_effect=ValueError("NASA no está disponible")):
+        r = client.post("/recomendar", json={"lat": 33.5, "lon": -101.8, "prioridad": "Equilibrado"})
     assert r.status_code == 503
-    assert "Location-based climate data" in r.json()["detail"]
+    assert "datos climáticos basados en la ubicación" in r.json()["detail"]
 
 
-def test_unknown_farm_is_404():
-    r = client.post("/recommend", json={"farm_id": "farm_99", "priority": "Balanced"})
+def test_unknown_finca_is_404():
+    r = client.post("/recomendar", json={"id_finca": "finca_99", "prioridad": "Equilibrado"})
     assert r.status_code == 404
 
 
-def test_missing_farm_and_point_is_422():
-    r = client.post("/recommend", json={"priority": "Balanced"})
+def test_missing_finca_and_point_is_422():
+    r = client.post("/recomendar", json={"prioridad": "Equilibrado"})
     assert r.status_code == 422
 
-def test_market_default_returns_all_crops_with_data():
-    r = client.get("/market")
+def test_mercado_default_returns_all_cultivos_with_datos():
+    r = client.get("/mercado")
     assert r.status_code == 200
     body = r.json()
-    assert set(body["crops"]) == {
-        "corn", "cotton", "sorghum", "soybean", "wheat", "peanut", "oats_cover"
+    assert set(body["cultivos"]) == {
+        "maiz", "algodon", "sorgo", "soja", "trigo", "mani", "avena_cobertura"
     }
-    assert all(c["revenue_per_acre"] > 0 for c in body["crops"].values())
+    assert all(c["ingreso_por_acre"] > 0 for c in body["cultivos"].values())

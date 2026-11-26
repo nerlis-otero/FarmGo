@@ -1,33 +1,33 @@
 {
   "$defs": {
-    "CropId": {
+    "IdCultivo": {
       "enum": [
-        "corn",
-        "cotton",
-        "sorghum",
-        "soybean",
-        "wheat",
-        "peanut",
-        "oats_cover",
-        "forage_grass"
+        "maiz",
+        "algodon",
+        "sorgo",
+        "soja",
+        "trigo",
+        "mani",
+        "avena_cobertura",
+        "pasto_forraje"
       ],
-      "title": "CropId",
+      "title": "IdCultivo",
       "type": "string"
     },
-    "Priority": {
+    "Prioridad": {
       "enum": [
-        "Profit",
-        "Water Saving",
-        "Soil Health",
-        "Balanced"
+        "Ganancia",
+        "Ahorro de agua",
+        "Salud del suelo",
+        "Equilibrado"
       ],
-      "title": "Priority",
+      "title": "Prioridad",
       "type": "string"
     }
   },
-  "description": "POST /recommend. Se envía farm_id O (lat y lon).",
+  "description": "POST /recomendar. Se envía id_finca O (lat y lon).",
   "properties": {
-    "farm_id": {
+    "id_finca": {
       "anyOf": [
         {
           "type": "string"
@@ -37,7 +37,7 @@
         }
       ],
       "default": null,
-      "title": "Farm Id"
+      "title": "Identificador de finca"
     },
     "lat": {
       "anyOf": [
@@ -67,20 +67,20 @@
       "default": null,
       "title": "Lon"
     },
-    "priority": {
+    "prioridad": {
       "$ref": "#/$defs/Priority"
     },
-    "current_crops": {
+    "cultivos_actuales": {
       "items": {
         "$ref": "#/$defs/CropId"
       },
-      "title": "Current Crops",
+      "title": "Cultivos actuales",
       "type": "array"
     }
   },
   "required": [
-    "priority"
+    "prioridad"
   ],
-  "title": "RecommendRequest",
+  "title": "SolicitudRecomendacion",
   "type": "object"
 }

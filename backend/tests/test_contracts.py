@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend" / "app"))
 
-from contracts import PRIORITY_WEIGHTS, RecommendRequest, RecommendResponse  # noqa: E402
+from contracts import PESOS_PRIORIDAD, SolicitudRecomendacion, RespuestaRecomendacion  # noqa: E402
 
 
 def load(rel: str):
@@ -16,29 +16,29 @@ def load(rel: str):
 
 
 def test_weights_sum_to_one():
-    for priority, w in PRIORITY_WEIGHTS.items():
-        assert abs(sum(w.values()) - 1.0) < 1e-9, priority
+    for prioridad, w in PESOS_PRIORIDAD.items():
+        assert abs(sum(w.values()) - 1.0) < 1e-9, prioridad
 
 
 def test_mock_response_is_valid():
-    resp = RecommendResponse(**load("data/mocks/recommend_farm_1.json"))
-    assert len(resp.rotations) == 3
-    assert sum(r.is_current for r in resp.rotations) == 1
-    assert resp.best_rotation_id in {r.id for r in resp.rotations}
+    resp = RespuestaRecomendacion(**load("data/mocks/recommend_farm_1.json"))
+    assert len(resp.rotaciones) == 3
+    assert sum(r.es_actual for r in resp.rotaciones) == 1
+    assert resp.id_mejor_rotacion in {r.id for r in resp.rotaciones}
 
 
 def test_mock_totals_match_weights():
-    resp = RecommendResponse(**load("data/mocks/recommend_farm_1.json"))
-    w = PRIORITY_WEIGHTS[resp.priority]
-    for r in resp.rotations:
-        expected = r.scores.climate * w["climate"] + r.scores.soil * w["soil"] + r.scores.market * w["market"]
-        assert abs(r.scores.total - expected) <= 0.15, r.id
+    resp = RespuestaRecomendacion(**load("data/mocks/recommend_farm_1.json"))
+    w = PESOS_PRIORIDAD[resp.prioridad]
+    for r in resp.rotaciones:
+        expected = r.puntajes.clima * w["clima"] + r.puntajes.suelo * w["suelo"] + r.puntajes.mercado * w["mercado"]
+        assert abs(r.puntajes.total - expected) <= 0.15, r.id
 
 
 def test_mock_request_is_valid():
-    RecommendRequest(**load("data/mocks/recommend_request.json"))
+    SolicitudRecomendacion(**load("data/mocks/recommend_request.json"))
 
 
-def test_request_needs_farm_or_point():
+def test_request_needs_finca_or_point():
     with pytest.raises(ValueError):
-        RecommendRequest(priority="Balanced")
+        SolicitudRecomendacion(prioridad="Equilibrado")

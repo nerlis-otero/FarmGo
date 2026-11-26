@@ -2,60 +2,60 @@
 
 import { useEffect, useState } from "react";
 import {
-  CROP_IDS,
-  type CropId,
-  type Priority,
-  type RecommendRequest,
-  type RecommendResponse,
+  IDS_CULTIVOS,
+  type IdCultivo,
+  type Prioridad,
+  type SolicitudRecomendacion,
+  type RespuestaRecomendacion,
 } from "@/types/contracts";
 
 type State = {
   requestKey: string;
-  recommendation: RecommendResponse | null;
-  source: "backend" | "saved-demo" | null;
+  recomendacion: RespuestaRecomendacion | null;
+  fuente: "backend" | "demostracion-guardado" | null;
   error: string | null;
   loading: boolean;
 };
 
-export function useRecommendation(
-  farmId: string,
-  priority: Priority,
+export function useRecomendacion(
+  fincaId: string,
+  prioridad: Prioridad,
   lat: number | null,
   lon: number | null,
-  currentCrops: CropId[] = [],
+  actualCultivos: IdCultivo[] = [],
 ) {
   const [attempt, setAttempt] = useState(0);
-  const currentCropsKey = currentCrops.join(",");
-  const requestKey = JSON.stringify([farmId, priority, lat, lon, currentCropsKey, attempt]);
-  const invalidLocation =
-    farmId === "custom" &&
+  const actualCultivosKey = actualCultivos.join(",");
+  const requestKey = JSON.stringify([fincaId, prioridad, lat, lon, actualCultivosKey, attempt]);
+  const invalidUbicacion =
+    fincaId === "personalizado" &&
     (lat === null || lon === null || !Number.isFinite(lat) || !Number.isFinite(lon));
   const [state, setState] = useState<State>({
     requestKey: "",
-    recommendation: null,
-    source: null,
+    recomendacion: null,
+    fuente: null,
     error: null,
     loading: true,
   });
 
   useEffect(() => {
     const controller = new AbortController();
-    if (invalidLocation) return () => controller.abort();
+    if (invalidUbicacion) return () => controller.abort();
 
-    async function loadRecommendation() {
-      let request: RecommendRequest;
-      const selectedCropIds = currentCropsKey
+    async function loadRecomendacion() {
+      let request: SolicitudRecomendacion;
+      const selectedCultivoIds = actualCultivosKey
         .split(",")
-        .filter((crop): crop is CropId => CROP_IDS.includes(crop as CropId));
-      if (farmId === "custom") {
+        .filter((cultivo): cultivo is IdCultivo => IDS_CULTIVOS.includes(cultivo as IdCultivo));
+      if (fincaId === "personalizado") {
         if (lat === null || lon === null) return;
-        request = { lat, lon, priority, current_crops: selectedCropIds };
+        request = { lat, lon, prioridad, cultivos_actuales: selectedCultivoIds };
       } else {
-        request = { farm_id: farmId || "farm_1", priority, current_crops: selectedCropIds };
+        request = { id_finca: fincaId || "finca_1", prioridad, cultivos_actuales: selectedCultivoIds };
       }
 
       try {
-        const response = await fetch("/api/recommend", {
+        const response = await fetch("/api/recomendar", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(request),
@@ -64,21 +64,21 @@ export function useRecommendation(
         if (!response.ok) {
           setState({
             requestKey,
-            recommendation: null,
-            source: null,
-            error: `The recommendation service returned an error (${response.status}).`,
+            recomendacion: null,
+            fuente: null,
+            error: `El servicio de recomendación devolvió un error (${response.status}).`,
             loading: false,
           });
           return;
         }
-        const recommendation = (await response.json()) as RecommendResponse;
-        const source =
+        const recomendacion = (await response.json()) as RespuestaRecomendacion;
+        const fuente =
           response.headers.get("x-farmgo-data-source") ??
           response.headers.get("x-farmfuture-data-source");
         setState({
           requestKey,
-          recommendation,
-          source: source === "saved-demo" ? "saved-demo" : "backend",
+          recomendacion,
+          fuente: fuente === "demostracion-guardado" ? "demostracion-guardado" : "backend",
           error: null,
           loading: false,
         });
@@ -86,28 +86,28 @@ export function useRecommendation(
         if (controller.signal.aborted) return;
         setState({
           requestKey,
-          recommendation: null,
-          source: null,
-          error: "We couldn't load the crop plans. Check the service and try again.",
+          recomendacion: null,
+          fuente: null,
+          error: "No pudimos cargar los planes de cultivos. Revisa el servicio e inténtalo de nuevo.",
           loading: false,
         });
       }
     }
 
-    void loadRecommendation();
+    void loadRecomendacion();
     return () => controller.abort();
-  }, [farmId, priority, lat, lon, currentCropsKey, invalidLocation, requestKey]);
+  }, [fincaId, prioridad, lat, lon, actualCultivosKey, invalidUbicacion, requestKey]);
 
-  const hasCurrentResult = state.requestKey === requestKey;
+  const hasActualResult = state.requestKey === requestKey;
   return {
-    recommendation: hasCurrentResult ? state.recommendation : null,
-    source: hasCurrentResult ? state.source : null,
-    error: invalidLocation
-      ? "The farm location is missing. Return to the map and mark it again."
-      : hasCurrentResult
+    recomendacion: hasActualResult ? state.recomendacion : null,
+    fuente: hasActualResult ? state.fuente : null,
+    error: invalidUbicacion
+      ? "Falta la ubicación de la finca. Vuelve al mapa y márcala de nuevo."
+      : hasActualResult
         ? state.error
         : null,
-    loading: !invalidLocation && (!hasCurrentResult || state.loading),
+    loading: !invalidUbicacion && (!hasActualResult || state.loading),
     retry: () => setAttempt((value) => value + 1),
   };
 }

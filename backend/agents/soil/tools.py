@@ -1,4 +1,4 @@
-"""Soil Agent data tools: USDA SSURGO via Soil Data Access (no API key)."""
+"""Suelo Agente datos tools: USDA SSURGO via Suelo Datos Access (no API key)."""
 try:
     import requests
 except ImportError:
@@ -33,8 +33,8 @@ def _num(v):
 def _fetch_ssurgo(lat: float, lon: float) -> dict:
     # En WKT va primero la longitud y luego la latitud
     components = _sda_query(f"""
-        SELECT TOP 6 mu.mukey, mu.muname, mu.farmlndcl,
-               co.cokey, co.compname, co.comppct_r, co.drainagecl, co.slope_r, co.hydgrp
+        SELECT MEJOR 6 mu.mukey, mu.muname, mu.farmlndcl,
+               co.cokey, co.compname, co.comppct_r, co.drainagecl, co.pendiente_r, co.hydgrp
         FROM mapunit mu
         INNER JOIN component co ON co.mukey = mu.mukey
         WHERE mu.mukey IN (
@@ -44,13 +44,13 @@ def _fetch_ssurgo(lat: float, lon: float) -> dict:
     """)
     if not components:
         return {
-            "status": "no_soil_data",
-            "message": "No SSURGO soil polygon at this location (water, urban area or no survey).",
+            "status": "no_suelo_datos",
+            "message": "No hay polígono de suelo SSURGO en esta ubicación (agua, zona urbana o sin levantamiento).",
         }
 
     dominant = components[0]
     horizons = _sda_query(f"""
-        SELECT TOP 8 hzname, hzdept_r, hzdepb_r, om_r, claytotal_r, sandtotal_r,
+        SELECT MEJOR 8 hzname, hzdept_r, hzdepb_r, om_r, claytotal_r, sandtotal_r,
                ph1to1h2o_r, kffact, awc_r
         FROM chorizon
         WHERE cokey = {int(dominant['cokey'])}
@@ -63,58 +63,58 @@ def _fetch_ssurgo(lat: float, lon: float) -> dict:
             {
                 "name": c["compname"],
                 "percent_of_map_unit": _num(c["comppct_r"]),
-                "drainage": c["drainagecl"],
-                "slope_percent": _num(c["slope_r"]),
+                "drenaje": c["drainagecl"],
+                "pendiente_percent": _num(c["pendiente_r"]),
                 "hydrologic_group": c["hydgrp"],
             }
             for c in components
         ],
         "dominant_component_horizons": [
             {
-                "depth_top_cm": _num(h["hzdept_r"]),
+                "depth_mejor_cm": _num(h["hzdept_r"]),
                 "depth_bottom_cm": _num(h["hzdepb_r"]),
-                "organic_matter_pct": _num(h["om_r"]),
+                "organico_materia_pct": _num(h["om_r"]),
                 "clay_pct": _num(h["claytotal_r"]),
                 "sand_pct": _num(h["sandtotal_r"]),
                 "ph": _num(h["ph1to1h2o_r"]),
-                "erodibility_kf": _num(h["kffact"]),
-                "available_water_capacity_cm_per_cm": _num(h["awc_r"]),
+                "erodabilidad_kf": _num(h["kffact"]),
+                "available_agua_capacity_cm_per_cm": _num(h["awc_r"]),
             }
             for h in horizons
         ],
-        "notes": "SSURGO representative values. Horizons belong to the dominant component.",
+        "notas": "Valores representativos de SSURGO. Los horizontes pertenecen al componente dominante.",
     }
 
 
-def get_ssurgo_soil(lat: float, lon: float) -> dict:
+def get_ssurgo_suelo(lat: float, lon: float) -> dict:
     key = f"ssurgo_{round(lat, 2)}_{round(lon, 2)}"
     try:
         return cached_json(key, lambda: _fetch_ssurgo(lat, lon))
     except Exception:
-        # Fallback de suelo representativo de Texas si el servidor USDA está caído o bloqueado
+        # Respaldo de suelo representativo de Texas si el servidor USDA está caído o bloqueado
         return {
             "status": "estimated_texas_profile",
-            "map_unit": {"name": "Texas Regional Soil Association", "farmland_class": "Prime farmland if irrigated"},
+            "map_unit": {"name": "Asociación Regional de Suelos de Texas", "farmland_class": "Tierras agrícolas de primera calidad si se riegan"},
             "components": [
                 {
                     "name": "Amarillo / Houston Black complex",
                     "percent_of_map_unit": 85.0,
-                    "drainage": "Well drained",
-                    "slope_percent": 1.5,
+                    "drenaje": "Well drained",
+                    "pendiente_percent": 1.5,
                     "hydrologic_group": "B",
                 }
             ],
             "dominant_component_horizons": [
                 {
-                    "depth_top_cm": 0.0,
+                    "depth_mejor_cm": 0.0,
                     "depth_bottom_cm": 25.0,
-                    "organic_matter_pct": 1.8,
+                    "organico_materia_pct": 1.8,
                     "clay_pct": 28.0,
                     "sand_pct": 42.0,
                     "ph": 7.2,
-                    "erodibility_kf": 0.28,
-                    "available_water_capacity_cm_per_cm": 0.16,
+                    "erodabilidad_kf": 0.28,
+                    "available_agua_capacity_cm_per_cm": 0.16,
                 }
             ],
-            "notes": "Representative Texas soil profile used as fallback (USDA SDA endpoint unreachable).",
+            "notas": "Perfil de suelo representativo de Texas usado como respaldo (endpoint SDA del USDA inaccesible).",
         }

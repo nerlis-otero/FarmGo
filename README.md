@@ -1,124 +1,131 @@
 # FarmGo
 
-> **NASA Earth Observations & Multi-Agent Intelligence for Resilient Crop Rotation & Soil Health**  
-> Developed for the **NASA Space Apps Challenge 2026** · Challenge: *"Field Shift: Adapting Farms with NASA Data"*
+> **Observaciones de la Tierra de NASA e inteligencia multiagente para rotaciones de cultivos y salud del suelo resilientes**
+> Desarrollado para el **NASA Space Apps Challenge 2026** · Reto: *"Field Shift: Adaptando fincas con datos de NASA"*
 
 ---
 
-## Overview
+## Resumen
 
-Farmers worldwide face shifting temperatures, irregular rainfall, extreme heat, and degrading soil health. Choosing the right crop rotation is critical to conserve water, restore nutrients, interrupt pest cycles, and ensure long-term farm resilience.
+Los agricultores de todo el mundo enfrentan temperaturas cambiantes, precipitaciones irregulares, calor extremo y una degradación creciente de la salud del suelo. Elegir la rotación de cultivos adecuada es fundamental para conservar el agua, restaurar nutrientes, interrumpir los ciclos de plagas y garantizar la resiliencia de la finca a largo plazo.
 
-**FarmGo** is a decision-support platform designed for farmers, agronomists, and agricultural extension services. By combining **NASA Earth observations**, **USDA soil databases**, **NASS market economics**, and a collaborative **Multi-Agent AI Debate Pipeline (powered by Groq)**, FarmGo evaluates multi-year rotation scenarios tailored to farmer priorities:
+**FarmGo** es una plataforma de apoyo a decisiones diseñada para agricultores, agrónomos y servicios de extensión agrícola. Al combinar **observaciones de la Tierra de NASA**, **bases de datos de suelos del USDA**, **economía de mercado de NASS** y un **pipeline de debate multiagente con IA (impulsado por Groq)**, FarmGo evalúa escenarios de rotación plurianual adaptados a las prioridades del agricultor:
 
-- **Water Saving** — Optimizes drought-hardy crops, reduces seasonal irrigation demand.
-- **Soil Health** — Prioritizes legume nitrogen fixation, organic matter enhancement, and erosion control.
-- **Profit** — Balances high gross-margin crops with market risk management.
-- **Balanced** — Holistically balances soil biology, climate risks, and revenue stability.
+- **Ahorro de agua** — Optimiza cultivos resistentes a la sequía y reduce la demanda de riego estacional.
+- **Salud del suelo** — Prioriza la fijación de nitrógeno por leguminosas, el aumento de materia orgánica y el control de la erosión.
+- **Ganancia** — Equilibra cultivos de alto margen bruto con la gestión del riesgo de mercado.
+- **Equilibrado** — Armoniza de forma integral la biología del suelo, los riesgos climáticos y la estabilidad de ingresos.
 
 ---
 
-## System Architecture
+## Arquitectura del sistema
 
 ```
+                   ┌────────────────────────────────────────────────────────┐
+                   │            ENTRADA / INTERFAZ DEL AGRICULTOR           │
+                   │   • Coordenadas marcadas (mapa)                        │
+                   │   • Cultivos plantados actualmente                     │
+                   │   • Prioridad (Agua / Suelo / Ganancia / Equilibrado)   │
+                   └──────────────────────────┬─────────────────────────────┘
+                                              │
+                        ┌─────────────────────┴────────────────────┐
+                        ▼                                          ▼
+      ┌───────────────────────────────────┐      ┌───────────────────────────────────┐
+      │  OBTENCIÓN DE DATOS NASA Y USDA   │      │   MOTOR DE PUNTUACIÓN DETERMINISTA│
+      │  • NASA POWER (Sol/Temp/Lluvia)   │      │  • Puntuación agronómica multifactorial│
+      │  • USDA SSURGO (API SDA de suelo) │      │  • Comparación de rotaciones de 3 temporadas│
+      │  • USDA NASS (Rendimiento y precios)│     │  • Sistema de bonos y penalizaciones por regla│
+      └─────────────────┬─────────────────┘      └─────────────────┬─────────────────┘
+                        │                                          │
+                        └─────────────────────┬────────────────────┘
+                                              ▼
                   ┌────────────────────────────────────────────────────────┐
-                  │                 FARMER INPUT / INTERFACE               │
-                  │   • Marked Coordinates (Map)                           │
-                  │   • Current Crops Planted                              │
-                  │   • Priority (Water / Soil / Profit / Balanced)        │
-                  └──────────────────────────┬─────────────────────────────┘
-                                             │
-                       ┌─────────────────────┴────────────────────┐
-                       ▼                                          ▼
-     ┌───────────────────────────────────┐      ┌───────────────────────────────────┐
-     │     NASA & USDA DATA FETCHERS     │      │   DETERMINISTIC SCORING ENGINE    │
-     │  • NASA POWER (Solar/Temp/Rain)   │      │  • Multi-factor agronomic scoring │
-     │  • USDA SSURGO (Soil SDA API)     │      │  • 3-season rotation comparisons  │
-     │  • USDA NASS (Yield & Prices)     │      │  • Rule-based penalty/bonus system│
-     └─────────────────┬─────────────────┘      └─────────────────┬─────────────────┘
-                       │                                          │
-                       └─────────────────────┬────────────────────┘
-                                             ▼
-                 ┌────────────────────────────────────────────────────────┐
-                 │          GROQ MULTI-AGENT COLLABORATIVE SYSTEM         │
-                 │                                                        │
-                 │   Climate Agent (gpt-oss-20b)                       │
-                 │      ↳ Evaluates heat stress, rainfall & drought risk  │
-                 │                                                        │
-                 │   Soil & Rotation Agent (qwen3.8-27b)               │
-                 │      ↳ Analyzes root depth, nitrogen fixation, texture │
-                 │                                                        │
-                 │   Market Agent (gpt-oss-20b)                        │
-                 │      ↳ Projects commodity prices, yields & revenues    │
-                 │                                                        │
-                 │   Agronomic Judge (gpt-oss-120b)                    │
-                 │      ↳ Synthesizes specialist arguments into verdict   │
-                 └───────────────────────────┬────────────────────────────┘
-                                             ▼
-                 ┌────────────────────────────────────────────────────────┐
-                 │                 FARMER-CENTERED OUTPUT                 │
-                 │   • Best Crop to Grow & Best Crop to Sell              │
-                 │   • Recommended 3-Season Crop Rotation Sequence        │
-                 │   • Scientific Evidence, Benefits & Data Gaps          │
-                 │   • Verified Crop Profiles (USDA PLANTS & AgriLife)    │
-                 └────────────────────────────────────────────────────────┘
+                  │      SISTEMA COLABORATIVO MULTIAGENTE CON GROQ        │
+                  │                                                        │
+                  │   Agente de clima (gpt-oss-20b)                        │
+                  │      ↳ Evalúa estrés térmico, precipitación y riesgo   │
+                  │        de sequía                                       │
+                  │                                                        │
+                  │   Agente de suelo y rotación (qwen3.8-27b)             │
+                  │      ↳ Analiza profundidad radicular, fijación de      │
+                  │        nitrógeno y textura                              │
+                  │                                                        │
+                  │   Agente de mercado (gpt-oss-20b)                      │
+                  │      ↳ Proyecta precios de commodities, rendimientos   │
+                  │        e ingresos                                      │
+                  │                                                        │
+                  │   Juez agronómico independiente (gpt-oss-120b)         │
+                  │      ↳ Sintetiza los argumentos de los especialistas   │
+                  │        en un veredicto                                 │
+                  └───────────────────────────┬────────────────────────────┘
+                                              ▼
+                  ┌────────────────────────────────────────────────────────┐
+                  │             SALIDA CENTRADA EN EL AGRICULTOR           │
+                  │   • Mejor cultivo para sembrar y mejor cultivo para    │
+                  │     vender                                             │
+                  │   • Secuencia de rotación de cultivos recomendada de   │
+                  │     3 temporadas                                       │
+                  │   • Evidencia científica, beneficios y datos faltantes │
+                  │   • Perfiles de cultivos verificados (USDA PLANTS y    │
+                  │     AgriLife)                                          │
+                  └────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-##  NASA & Scientific Data Integration
+## Integración de datos científicos y de NASA
 
-| Dataset / Source | Parameters & Variables | Application in FarmGo |
+| Conjunto de datos / fuente | Parámetros y variables | Aplicación en FarmGo |
 |---|---|---|
-| **NASA POWER** *(Agroclimatology)* | `T2M`, `T2M_MAX`, `T2M_MIN`, `PRECTOTCORR`, `GWETROOT`, `ALLSKY_SFC_SW_DWN` | Temperature trends, extreme heat events, seasonal rainfall, and root-zone soil moisture indicators. |
-| **USDA SSURGO SDA** *(Soil Data Access)* | Soil texture, drainage class, slope %, organic matter %, erodibility factor $K$ | Assesses compaction risk, infiltration capacity, erosion vulnerability, and nutrient holding capacity. |
-| **Texas A&M AgriLife & USDA PLANTS** | Verified crop traits: drought tolerance, min/max water (mm), root depth, nitrogen fixation | Validated crop physiological envelopes for Cotton, Sorghum, Corn, Wheat, Soybean, Peanut, and Cover Crops. |
-| **USDA NASS QuickStats** | Historical yields, regional commodity prices, price trends | Revenue per acre estimates and gross margin projections under regional market conditions. |
+| **NASA POWER** *(Agroclimatología)* | `T2M`, `T2M_MAX`, `T2M_MIN`, `PRECTOTCORR`, `GWETROOT`, `ALLSKY_SFC_SW_DWN` | Tendencias de temperatura, eventos de calor extremo, precipitación estacional e indicadores de humedad del suelo en la zona radicular. |
+| **USDA SSURGO SDA** *(Acceso a datos de suelo)* | Textura del suelo, clase de drenaje, pendiente %, materia orgánica %, factor de erodabilidad $K$ | Evalúa el riesgo de compactación, la capacidad de infiltración, la vulnerabilidad a la erosión y la capacidad de retención de nutrientes. |
+| **Texas A&M AgriLife y USDA PLANTS** | Rasgos de cultivos verificados: tolerancia a la sequía, agua mínima/máxima (mm), profundidad radicular, fijación de nitrógeno | Envolventes fisiológicas validadas para algodón, sorgo, maíz, trigo, soja, maní y cultivos de cobertura. |
+| **USDA NASS QuickStats** | Rendimientos históricos, precios regionales de commodities, tendencias de precios | Estimaciones de ingreso por acre y proyecciones de margen bruto bajo condiciones de mercado regionales. |
 
 ---
 
-## Multi-Agent AI Pipeline
+## Pipeline multiagente de IA
 
-FarmGo goes beyond static statistical scoring by deploying an autonomous multi-agent consultation system:
+FarmGo va más allá de la puntuación estadística estática mediante un sistema autónomo de consulta multiagente:
 
-1. **Climate Specialist Agent:** Analyzes agroclimatic conditions using NASA POWER satellite observations, penalizing water-demanding crops during projected deficit months.
-2. **Soil & Rotation Specialist Agent:** Considers the farmer's current crop baseline, organic matter replenishment, and legume-cereal rotation sequences to break pest cycles.
-3. **Market Specialist Agent:** Dynamically evaluates gross revenue per acre and market volatility based on the farmer's selected priority.
-4. **Independent Agronomic Judge:** Mediates between conflicting specialist priorities (e.g., high-revenue crops that deplete water vs. low-revenue cover crops that restore soil) to produce an actionable, consensus verdict.
-
----
-
-##  Tech Stack
-
-- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Leaflet (interactive geospatial picker), Lucide Icons.
-- **Backend:** FastAPI (Python 3.12+), Pydantic v2 (strict contract typing), Uvicorn.
-- **LLM Engine:** Groq Cloud API (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`).
-- **Testing:** Pytest (comprehensive test suite covering scoring formulas, contracts, and fallback safety).
+1. **Agente especialista en clima:** Analiza las condiciones agroclimáticas usando observaciones satelitales de NASA POWER y penaliza los cultivos con alta demanda de agua durante meses de déficit previsto.
+2. **Agente especialista en suelo y rotación:** Considera los cultivos actuales del agricultor, la reposición de materia orgánica y las secuencias de rotación leguminosa-cereal para romper los ciclos de plagas.
+3. **Agente especialista en mercado:** Evalúa dinámicamente el ingreso bruto por acre y la volatilidad del mercado según la prioridad elegida por el agricultor.
+4. **Juez agronómico independiente:** Media entre prioridades de especialistas en conflicto (por ejemplo, cultivos de alto ingreso que agotan el agua frente a cultivos de cobertura de bajo ingreso que restauran el suelo) para producir un veredicto consensuado y accionable.
 
 ---
 
-##  Installation & Local Setup
+## Stack tecnológico
 
-### Prerequisites
-- Node.js 18+ & npm
+- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Leaflet (selector geoespacial interactivo), iconos de Lucide.
+- **Backend:** FastAPI (Python 3.12+), Pydantic v2 (tipado estricto de contratos), Uvicorn.
+- **Motor LLM:** API de Groq Cloud (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`).
+- **Pruebas:** Pytest (suite completa que cubre fórmulas de puntuación, contratos y seguridad del respaldo).
+
+---
+
+## Instalación y configuración local
+
+### Requisitos previos
+- Node.js 18+ y npm
 - Python 3.11+
-- Groq API Key ([console.groq.com](https://console.groq.com))
+- Clave de API de Groq ([console.groq.com](https://console.groq.com))
 
-### 1. Clone Repository
+### 1. Clonar el repositorio
 ```bash
 git clone https://github.com/nerlis-otero/farmfuture-ai.git
 cd farmfuture-ai
 ```
 
-### 2. Configure Environment Variables
-Create a `.env` file in the root directory:
+### 2. Configurar variables de entorno
+Crea un archivo `.env` en el directorio raíz:
 ```env
-GROQ_API_KEY=your_groq_api_key_here
+GROQ_API_KEY=tu_clave_groq_aquí
 ```
 
-### 3. Backend Setup
+### 3. Configuración del backend
 ```bash
-# Create and activate virtual environment
+# Crear y activar el entorno virtual
 python -m venv venv
 
 # Windows (PowerShell):
@@ -126,39 +133,39 @@ python -m venv venv
 # Linux/macOS:
 source venv/bin/activate
 
-# Install dependencies
+# Instalar dependencias
 pip install -r backend/requirements.txt
 
-# Run backend test suite (20 core tests)
+# Ejecutar la suite de pruebas del backend
 pytest backend/tests/test_soil.py backend/tests/test_scoring.py backend/tests/test_crops.py backend/tests/test_market.py backend/tests/test_contracts.py backend/tests/test_location_analysis.py -v
 
-# Start FastAPI server (Port 8000)
+# Iniciar el servidor FastAPI (puerto 8000)
 cd backend
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-### 4. Frontend Setup
-In a new terminal window:
+### 4. Configuración del frontend
+En una nueva terminal:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
+Abre **[http://localhost:3000](http://localhost:3000)** en tu navegador.
 
 ---
 
-##  Limitations & Responsible AI Notice
+## Limitaciones y aviso de IA responsable
 
-- **Decision-Support Tool:** FarmGo is designed as a supportive decision tool, **not** a replacement for on-the-ground farmer judgment, soil sample laboratory testing, or local agricultural extension expertise.
-- **Satellite & Model Resolution:** Satellite products (such as NASA POWER root-zone soil moisture models) represent regional approximations (0.5° grid cells) and may differ from localized micro-topography.
-- **Market Dynamics:** Prices and yields are based on regional USDA NASS state-level baselines; localized contract pricing and direct input costs (fertilizer, seed, diesel) should be verified locally.
+- **Herramienta de apoyo a decisiones:** FarmGo está diseñado como una herramienta de apoyo, **no** como un reemplazo del criterio del agricultor en el terreno, de análisis de laboratorio de suelos ni de la experiencia de los servicios locales de extensión agrícola.
+- **Resolución de satélites y modelos:** Los productos satelitales (como los modelos de humedad del suelo en la zona radicular de NASA POWER) representan aproximaciones regionales (celdas de 0,5°) y pueden diferir de la microtopografía local.
+- **Dinámica de mercado:** Los precios y rendimientos se basan en líneas de base estatales regionales de USDA NASS; los precios contractuales locales y los costos directos de insumos (fertilizante, semilla, diésel) deben verificarse localmente.
 
 ---
 
-## Team & Acknowledgments
+## Equipo y agradecimientos
 
-**Team:**
+**Equipo:**
 - **Nerlis Otero**
 - **Elian Daniel Perea Vanegas**
 - **Josh Ortega**
@@ -167,7 +174,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
 *Universidad Tecnológica de Bolívar (UTB) — NASA Space Apps Challenge 2026*
 
-**Special Acknowledgments:**
-- **NASA Earth Science Division** & NASA POWER Project for accessible open-access Earth observations.
-- **USDA NRCS & USDA NASS** for open soil and agronomic datasets.
-- **Texas A&M AgriLife Extension** for crop management guidelines.
+**Agradecimientos especiales:**
+- **NASA Earth Science Division** y el proyecto NASA POWER por las observaciones de la Tierra de acceso abierto.
+- **USDA NRCS y USDA NASS** por los conjuntos de datos de suelos y agronómicos abiertos.
+- **Texas A&M AgriLife Extension** por las guías de manejo de cultivos.

@@ -1,4 +1,4 @@
-export default function FieldBackground() {
+export default function CampoBackground() {
   const rows = Array.from({ length: 23 }, (_, i) => i - 11);
 
   return (
@@ -19,11 +19,11 @@ export default function FieldBackground() {
         className="absolute bottom-0 h-48 w-full sm:h-60 md:h-72"
       >
         <defs>
-          <linearGradient id="field-front" x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id="campo-front" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="#6c9a45" />
             <stop offset="100%" stopColor="#447027" />
           </linearGradient>
-          <clipPath id="field-rows">
+          <clipPath id="campo-rows">
             <path d="M0 215 Q360 170 720 195 T1440 180 V320 H0 Z" />
           </clipPath>
         </defs>
@@ -32,10 +32,10 @@ export default function FieldBackground() {
           <path d="M-40 150 Q300 90 620 140 T1480 110 V320 H-40 Z" fill="#52aae9" fillOpacity="0.28" />
           <path d="M-40 185 Q400 130 760 170 T1480 150 V320 H-40 Z" fill="#e1ea7b" fillOpacity="0.6" />
         </g>
-        <path d="M0 215 Q360 170 720 195 T1440 180 V320 H0 Z" fill="url(#field-front)" />
+        <path d="M0 215 Q360 170 720 195 T1440 180 V320 H0 Z" fill="url(#campo-front)" />
 
         <g
-          clipPath="url(#field-rows)"
+          clipPath="url(#campo-rows)"
           fill="none"
           stroke="#e1ea7b"
           strokeOpacity="0.4"

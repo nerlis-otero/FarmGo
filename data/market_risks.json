@@ -1,30 +1,30 @@
 {
-  "corn": [
-    "Price fluctuations due to global grain markets.",
-    "High fertilizer dependency."
+  "maiz": [
+    "Fluctuaciones de precio debido a los mercados globales de granos.",
+    "Alta dependencia de fertilizantes."
   ],
-  "cotton": [
-    "Sensitive to export demand.",
-    "Can require significant irrigation."
+  "algodon": [
+    "Sensible a la demanda de exportación.",
+    "Puede requerir riego significativo."
   ],
-  "sorghum": [
-    "Lower market size than corn.",
-    "Regional demand variability."
+  "sorgo": [
+    "Mercado más pequeño que el del maíz.",
+    "Variabilidad de la demanda regional."
   ],
-  "soybean": [
-    "Yield varied widely year to year (20 to 38 bu/acre in 2020-2025).",
-    "Price fell from 13.10 to 9.65 $/bu between 2022 and 2025."
+  "soja": [
+    "El rendimiento varió mucho de un año a otro (20 a 38 bu/acre entre 2020 y 2025).",
+    "El precio cayó de 13,10 a 9,65 $/bu entre 2022 y 2025."
   ],
-  "wheat": [
-    "Price dropped from 9.15 to 4.84 $/bu between 2022 and 2025.",
-    "Low yield per acre (30 to 37 bu/acre) limits gross revenue."
+  "trigo": [
+    "El precio cayó de 9,15 a 4,84 $/bu entre 2022 y 2025.",
+    "Un rendimiento bajo por acre (30 a 37 bu/acre) limita el ingreso bruto."
   ],
-  "peanut": [
-    "Yield declined from 3,620 to 2,490 lb/acre between 2021 and 2025.",
-    "Price per pound is low, so revenue depends on yield per acre."
+  "mani": [
+    "El rendimiento disminuyó de 3.620 a 2.490 lb/acre entre 2021 y 2025.",
+    "El precio por libra es bajo, por lo que el ingreso depende del rendimiento por acre."
   ],
-  "oats_cover": [
-    "Grain price does not reflect its value as a cover crop.",
-    "NASS did not publish the 2025 price."
+  "avena_cobertura": [
+    "El precio del grano no refleja su valor como cultivo de cobertura.",
+    "NASS no publicó el precio de 2025."
   ]
 }

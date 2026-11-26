@@ -21,20 +21,20 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           reply:
-            "I'm temporarily having trouble connecting to the advisory service. Please try again in a moment.",
+            "Tengo problemas temporales para conectar con el servicio de asesoría. Inténtalo de nuevo en un momento.",
           in_scope: true,
         },
         { status: res.status },
       );
     }
 
-    const data = await res.json();
-    return NextResponse.json(data);
+    const datos = await res.json();
+    return NextResponse.json(datos);
   } catch {
     return NextResponse.json(
       {
         reply:
-          "Blueby is currently resting its roots. Please check back in a few seconds or review the crop plan recommendations on this page.",
+          "Blueby está descansando sus raíces. Vuelve en unos segundos o revisa las recomendaciones de planes de cultivos en esta página.",
         in_scope: true,
       },
       { status: 200 },

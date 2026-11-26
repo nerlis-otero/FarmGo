@@ -1,69 +1,69 @@
-import type { CropId, RecommendResponse, RotationResult } from "@/types/contracts";
-import type { CropOption } from "@/types/crops";
+import type { IdCultivo, RespuestaRecomendacion, ResultadoRotacion } from "@/types/contracts";
+import type { CultivoOption } from "@/types/crops";
 
-export interface CropSuggestion {
-  crop: CropOption | null;
-  rotation: RotationResult;
-  reason: "all-example-crops-already-grown" | "no-different-family-option" | null;
+export interface CultivoSuggestion {
+  cultivo: CultivoOption | null;
+  rotacion: ResultadoRotacion;
+  razon: "all-example-crops-already-grown" | "no-different-family-option" | null;
 }
 
-function suggestedRotations(recommendation: RecommendResponse) {
-  return recommendation.rotations
-    .filter((rotation) => !rotation.is_current)
-    .sort((first, second) => second.scores.total - first.scores.total);
+function rotacionesSugeridas(recomendacion: RespuestaRecomendacion) {
+  return recomendacion.rotaciones
+    .filter((rotacion) => !rotacion.es_actual)
+    .sort((first, second) => second.puntajes.total - first.puntajes.total);
 }
 
-export function analyzeCropChoice(
-  recommendation: RecommendResponse,
-  cropCatalog: CropOption[],
-  hasCurrentCrops: boolean,
-  currentCrops: CropId[],
-): CropSuggestion {
-  const rotations = suggestedRotations(recommendation);
-  const bestRotation = rotations[0] ?? recommendation.rotations[0];
+export function analizarEleccionCultivo(
+  recomendacion: RespuestaRecomendacion,
+  catalogoCultivos: CultivoOption[],
+  tieneCultivosActuales: boolean,
+  actualCultivos: IdCultivo[],
+): CultivoSuggestion {
+  const rotaciones = rotacionesSugeridas(recomendacion);
+  const mejorRotacion = rotaciones[0] ?? recomendacion.rotaciones[0];
 
-  if (!hasCurrentCrops) {
-    const crop = bestRotation.sequence[0];
+  if (!tieneCultivosActuales) {
+    const cultivo = mejorRotacion.secuencia[0];
     return {
-      crop: cropCatalog.find((option) => option.crop_id === crop) ?? null,
-      rotation: bestRotation,
-      reason: null,
+      cultivo: catalogoCultivos.find((option) => option.id_cultivo === cultivo) ?? null,
+      rotacion: mejorRotacion,
+      razon: null,
     };
   }
 
-  const currentFamilies = new Set(
-    currentCrops
-      .map((cropId) => cropCatalog.find((option) => option.crop_id === cropId)?.family)
+  const familiasActuales = new Set(
+    actualCultivos
+      .map((cultivoId) => catalogoCultivos.find((option) => option.id_cultivo === cultivoId)?.family)
       .filter((family): family is string => family !== undefined),
   );
-  const newCrops = rotations.flatMap((rotation) =>
-    rotation.sequence
-      .filter((cropId) => !currentCrops.includes(cropId))
-      .map((cropId) => ({
-        crop: cropCatalog.find((option) => option.crop_id === cropId),
-        rotation,
+  const nuevosCultivos = rotaciones.flatMap((rotacion) =>
+    rotacion.secuencia
+      .filter((cultivoId) => !actualCultivos.includes(cultivoId))
+      .map((cultivoId) => ({
+        cultivo: catalogoCultivos.find((option) => option.id_cultivo === cultivoId),
+        rotacion,
       }))
-      .filter((suggestion) => suggestion.crop !== undefined),
+      .filter((suggestion) => suggestion.cultivo !== undefined),
   );
 
-  const differentFamilyOption = newCrops.find(
-    ({ crop }) => crop && !currentFamilies.has(crop.family),
+  const opcionFamiliaDiferente = nuevosCultivos.find(
+    ({ cultivo }) => cultivo && !familiasActuales.has(cultivo.family),
   );
-  if (differentFamilyOption?.crop) {
+  if (opcionFamiliaDiferente?.cultivo) {
     return {
-      crop: differentFamilyOption.crop,
-      rotation: differentFamilyOption.rotation,
-      reason: null,
+      cultivo: opcionFamiliaDiferente.cultivo,
+      rotacion: opcionFamiliaDiferente.rotacion,
+      razon: null,
     };
   }
 
-  if (newCrops.length === 0) {
-    return { crop: null, rotation: bestRotation, reason: "all-example-crops-already-grown" };
+  if (nuevosCultivos.length === 0) {
+    return { cultivo: null, rotacion: mejorRotacion, razon: "all-example-crops-already-grown" };
   }
 
   return {
-    crop: null,
-    rotation: newCrops[0].rotation,
-    reason: "no-different-family-option",
+    cultivo: null,
+    rotacion: nuevosCultivos[0].rotacion,
+    razon: "no-different-family-option",
   };
 }

@@ -1,18 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { CropOption } from "@/types/crops";
+import type { CultivoOption } from "@/types/crops";
 
 type State = {
-  crops: CropOption[];
+  cultivos: CultivoOption[];
   error: string | null;
   loading: boolean;
 };
 
-export function useCropCatalog() {
+export function useCatalogoCultivos() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({
-    crops: [],
+    cultivos: [],
     error: null,
     loading: true,
   });
@@ -20,28 +20,28 @@ export function useCropCatalog() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadCrops() {
+    async function loadCultivos() {
       try {
-        const response = await fetch("/api/crops", { signal: controller.signal });
+        const response = await fetch("/api/cultivos", { signal: controller.signal });
         if (!response.ok) {
-          throw new Error(`The crop catalog returned an error (${response.status}).`);
+          throw new Error(`El catálogo de cultivos devolvió un error (${response.status}).`);
         }
-        const crops = (await response.json()) as CropOption[];
-        setState({ crops, error: null, loading: false });
+        const cultivos = (await response.json()) as CultivoOption[];
+        setState({ cultivos, error: null, loading: false });
       } catch (error) {
         if (controller.signal.aborted) return;
         setState({
-          crops: [],
+          cultivos: [],
           error:
             error instanceof Error
               ? error.message
-              : "The crop catalog could not be loaded.",
+              : "No se pudo cargar el catálogo de cultivos.",
           loading: false,
         });
       }
     }
 
-    void loadCrops();
+    void loadCultivos();
     return () => controller.abort();
   }, [attempt]);
 

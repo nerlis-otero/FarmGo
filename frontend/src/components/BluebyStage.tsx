@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Blueby from "./Blueby";
 
-// Types short coaching lines; long text appears at once so results stay scannable.
+// Escribe las frases cortas de orientación; el texto largo aparece de una vez para facilitar la lectura.
 function useTypewriter(text: string, interval = 22) {
   const instant = text.length > 90;
   const [state, setState] = useState({ forText: "", count: 0 });
@@ -11,11 +11,7 @@ function useTypewriter(text: string, interval = 22) {
   const done = instant || count >= text.length;
 
   useEffect(() => {
-    if (instant) {
-      setState({ forText: text, count: text.length });
-      return;
-    }
-    if (done) return;
+    if (instant || done) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = setInterval(() => {
       setState((s) => {
@@ -27,7 +23,7 @@ function useTypewriter(text: string, interval = 22) {
     return () => clearInterval(id);
   }, [text, done, interval, instant]);
 
-  return { shown: text.slice(0, instant ? text.length : count), done };
+  return { shown: instant ? text : text.slice(0, count), done };
 }
 
 type Props = { text: string; children?: ReactNode; compact?: boolean };
@@ -46,7 +42,7 @@ export default function BluebyStage({ text, children, compact = false }: Props) 
             Blueby
           </p>
           <p className="sr-only" role="status">
-            Blueby says: {text}
+            Blueby dice: {text}
           </p>
           <p aria-hidden="true" className="relative text-base font-semibold leading-snug sm:text-lg">
             <span className="invisible">{text}</span>

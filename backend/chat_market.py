@@ -1,39 +1,39 @@
-"""Market data for the chatbot: reads the local NASS CSVs. No LLM, no network."""
+"""Datos de mercado para el chatbot: lee los CSV locales de NASS. Sin LLM ni red."""
 import csv
 from collections import defaultdict
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "datasets"  # farmfuture-ai/datasets
+RUTA_DATOS = Path(__file__).resolve().parent.parent / "datasets"  # farmfuture-ai/datasets
 
-FILE_KEY = {  # crop_id -> name used in the NASS file names
-    "corn": "corn", "cotton": "cotton", "sorghum": "sorghum", "soybean": "soybean",
-    "wheat": "wheat", "peanut": "peanut", "oats_cover": "oats",
+CLAVE_ARCHIVO = {  # id_cultivo -> nombre usado en los archivos NASS
+    "maiz": "maiz", "algodon": "algodon", "sorgo": "sorgo", "soja": "soja",
+    "trigo": "trigo", "mani": "mani", "avena_cobertura": "avena",
 }
 
-YEAR_COLS = ("year", "año", "anio")
-VALUE_COLS = ("value", "valor")
-UNIT_COLS = ("data item", "unit", "unidad", "short_desc")
+COL_ANIO = ("year", "año", "anio")
+COL_VALOR = ("value", "valor")
+COL_UNIDAD = ("datos item", "unit", "unidad", "short_desc")
 
 
-def _find(headers: dict, candidates):
+def _buscar(headers: dict, candidates):
     for c in candidates:
         if c in headers:
             return headers[c]
     return None
 
 
-def _load_series(path: Path):
-    """Average the NASS values per year. Returns ({year: value}, unit)."""
+def _cargar_serie(path: Path):
+    """Promedia los valores NASS por año. Devuelve ({anio: valor}, unidad)."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         first = f.readline()
         f.seek(0)
         delim = max(",;\t", key=first.count)
         reader = csv.DictReader(f, delimiter=delim)
         headers = {h.strip().lower(): h for h in (reader.fieldnames or [])}
-        ycol, vcol = _find(headers, YEAR_COLS), _find(headers, VALUE_COLS)
-        ucol = _find(headers, UNIT_COLS)
+        ycol, vcol = _buscar(headers, COL_ANIO), _buscar(headers, COL_VALOR)
+        ucol = _buscar(headers, COL_UNIDAD)
         if not ycol or not vcol:
-            raise ValueError(f"expected year/value columns, found: {list(headers)}")
+            raise ValueError(f"se esperaban columnas año/valor; se encontraron: {list(headers)}")
 
         by_year, unit = defaultdict(list), None
         for row in reader:
@@ -41,7 +41,7 @@ def _load_series(path: Path):
                 year = int(str(row[ycol]).strip())
                 value = float(str(row[vcol]).replace(",", "").replace("$", "").strip())
             except (ValueError, TypeError):
-                continue  # skips suppressed values like "(D)"
+                continue  # omite valores suprimidos como "(D)"
             by_year[year].append(value)
             if ucol and not unit:
                 unit = row.get(ucol)
@@ -49,45 +49,45 @@ def _load_series(path: Path):
     return series, unit
 
 
-def _recent_change(series: dict, points: int = 5):
+def _cambio_reciente(series: dict, points: int = 5):
     ys = sorted(series)[-points:]
     if len(ys) < 2 or series[ys[0]] == 0:
         return None
     return {
-        "from_year": ys[0],
-        "to_year": ys[-1],
+        "anio_inicio": ys[0],
+        "anio_fin": ys[-1],
         "pct": round((series[ys[-1]] - series[ys[0]]) / series[ys[0]] * 100, 1),
     }
 
 
-def get_market_history(crop: str, years: int = 6) -> dict:
-    if crop not in FILE_KEY:
-        return {"error": f"No market data for '{crop}'. Available: {sorted(FILE_KEY)}"}
+def obtener_historial_mercado(cultivo: str, years: int = 6) -> dict:
+    if cultivo not in CLAVE_ARCHIVO:
+        return {"error": f"No hay datos de mercado para '{cultivo}'. Disponibles: {sorted(CLAVE_ARCHIVO)}"}
 
     out = {
-        "crop": crop,
-        "source": "USDA NASS QuickStats, Texas statewide historical data",
-        "limits": "Historical state-level data. Not live prices, not local prices, not a forecast.",
+        "cultivo": cultivo,
+        "fuente": "USDA NASS QuickStats, datos históricos estatales de Texas",
+        "limitaciones": "Datos históricos estatales. No son precios en vivo, ni precios locales, ni una predicción.",
     }
-    for label in ("price", "yield"):
-        path = DATA_DIR / f"nass_{FILE_KEY[crop]}_tx_{label}.csv"
+    for etiqueta in ("precio", "rendimiento"):
+        path = RUTA_DATOS / f"nass_{CLAVE_ARCHIVO[cultivo]}_tx_{etiqueta}.csv"
         if not path.exists():
-            out[label] = {"error": f"file not found: {path.name}"}
+            out[etiqueta] = {"error": f"archivo no encontrado: {path.name}"}
             continue
         try:
-            series, unit = _load_series(path)
+            series, unit = _cargar_serie(path)
         except Exception as e:
-            out[label] = {"error": str(e)}
+            out[etiqueta] = {"error": str(e)}
             continue
         if not series:
-            out[label] = {"error": "no usable rows"}
+            out[etiqueta] = {"error": "no hay filas utilizables"}
             continue
-        out[label] = {
-            "unit": unit,
-            "by_year": dict(list(series.items())[-years:]),
-            "recent_change": _recent_change(series),  # computed by code, not by the model
+        out[etiqueta] = {
+            "unidad": unit,
+            "por_anio": dict(list(series.items())[-years:]),
+            "cambio_reciente": _cambio_reciente(series),  # calculado por código, no por el modelo
         }
-        out["note_latest_year"] = "The most recent year may be incomplete."
-    if crop == "oats_cover":
-        out["note"] = "Data is for oats grain, used as a proxy for oats_cover."
+        out["nota_anio_reciente"] = "El año más reciente puede estar incompleto."
+    if cultivo == "avena_cobertura":
+        out["nota"] = "Los datos corresponden a avena de grano y se usan como referencia para avena_cobertura."
     return out

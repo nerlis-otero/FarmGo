@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 
-class ClimateOutput(BaseModel):
-    candidateCrops: list[str]
-    climateScore: int
-    reasons: list[str]
+class SalidaClima(BaseModel):
+    cultivosCandidatos: list[str]
+    climaPuntaje: int
+    razones: list[str]

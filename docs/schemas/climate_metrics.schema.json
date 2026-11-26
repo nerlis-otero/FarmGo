@@ -2,18 +2,18 @@
   "description": "Módulo del integrante 2. Fuentes: NASA POWER + NDVI de MODIS.",
   "properties": {
     "county_fips": {
-      "title": "County Fips",
+      "title": "FIPS del condado",
       "type": "string"
     },
     "period_start_year": {
-      "title": "Period Start Year",
+      "title": "Año de inicio del período",
       "type": "integer"
     },
     "period_end_year": {
-      "title": "Period End Year",
+      "title": "Año de fin del período",
       "type": "integer"
     },
-    "seasonal_rain_mm": {
+    "seasonal_lluvia_mm": {
       "additionalProperties": {
         "type": "number"
       },
@@ -25,25 +25,25 @@
           "fall"
         ]
       },
-      "title": "Seasonal Rain Mm",
+      "title": "Precipitación estacional (mm)",
       "type": "object"
     },
-    "mean_temp_c_by_month": {
+    "mean_temp_c_by_mes": {
       "items": {
         "type": "number"
       },
       "maxItems": 12,
       "minItems": 12,
-      "title": "Mean Temp C By Month",
+      "title": "Temperatura media (°C) por mes",
       "type": "array"
     },
-    "dry_months": {
+    "seco_meses": {
       "maximum": 12,
       "minimum": 0,
-      "title": "Dry Months",
+      "title": "Meses secos",
       "type": "integer"
     },
-    "soil_moisture_modeled_by_month": {
+    "suelo_humedad_modeled_by_mes": {
       "anyOf": [
         {
           "items": {
@@ -58,7 +58,7 @@
         }
       ],
       "default": null,
-      "title": "Soil Moisture Modeled By Month"
+      "title": "Humedad modelada del suelo por mes"
     },
     "ndvi_monthly": {
       "anyOf": [
@@ -82,20 +82,20 @@
         }
       ],
       "default": null,
-      "title": "Ndvi Monthly"
+      "title": "NDVI mensual"
     },
-    "bare_field_months": {
+    "bare_campo_meses": {
       "items": {
         "type": "integer"
       },
-      "title": "Bare Field Months",
+      "title": "Meses con suelo desnudo",
       "type": "array"
     },
-    "gaps": {
+    "faltantes": {
       "items": {
         "type": "string"
       },
-      "title": "Gaps",
+      "title": "Faltantes",
       "type": "array"
     }
   },
@@ -103,10 +103,10 @@
     "county_fips",
     "period_start_year",
     "period_end_year",
-    "seasonal_rain_mm",
-    "mean_temp_c_by_month",
-    "dry_months"
+    "seasonal_lluvia_mm",
+    "mean_temp_c_by_mes",
+    "seco_meses"
   ],
-  "title": "ClimateMetrics",
+  "title": "MetricasClima",
   "type": "object"
 }

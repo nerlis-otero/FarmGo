@@ -5,80 +5,80 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.contracts import (
-    ClimateMetrics,
-    CropId,
-    CropMarket,
-    MarketMetrics,
-    Priority,
-    ScoredRotation,
+    MetricasClima,
+    IdCultivo,
+    CultivoMercado,
+    MetricasMercado,
+    Prioridad,
+    RotacionPuntuada,
 )
-from app.services.scoring_service import score_rotations
-from app.services.soil_service import get_soil_rotation_metrics
+from app.services.scoring_service import puntaje_rotaciones
+from app.services.soil_service import obtener_metricas_rotacion_suelo
 
 
-def _sample_climate() -> ClimateMetrics:
-    return ClimateMetrics(
+def _ejemplo_clima() -> MetricasClima:
+    return MetricasClima(
         county_fips="48303",
         period_start_year=2021,
         period_end_year=2024,
-        seasonal_rain_mm={"winter": 60.0, "spring": 140.0, "summer": 180.0, "fall": 90.0},
-        mean_temp_c_by_month=[6.2, 8.5, 13.1, 17.8, 22.4, 26.8, 28.5, 27.9, 23.5, 17.2, 11.0, 6.8],
-        dry_months=5,
+        seasonal_lluvia_mm={"winter": 60.0, "spring": 140.0, "summer": 180.0, "fall": 90.0},
+        mean_temp_c_by_mes=[6.2, 8.5, 13.1, 17.8, 22.4, 26.8, 28.5, 27.9, 23.5, 17.2, 11.0, 6.8],
+        seco_meses=5,
     )
 
 
-def _sample_market() -> MarketMetrics:
-    return MarketMetrics(
-        crops={
-            CropId.corn: CropMarket(price=4.8, typical_yield=130.0, revenue_per_acre=624.0, price_trend="flat"),
-            CropId.cotton: CropMarket(price=0.72, typical_yield=650.0, revenue_per_acre=468.0, price_trend="down"),
-            CropId.sorghum: CropMarket(price=9.2, typical_yield=60.0, revenue_per_acre=309.0, price_trend="up"),
-            CropId.soybean: CropMarket(price=11.5, typical_yield=35.0, revenue_per_acre=402.5, price_trend="up"),
-            CropId.wheat: CropMarket(price=6.1, typical_yield=38.0, revenue_per_acre=231.8, price_trend="flat"),
-            CropId.peanut: CropMarket(price=0.28, typical_yield=3200.0, revenue_per_acre=896.0, price_trend="up"),
-            CropId.oats_cover: CropMarket(),
-            CropId.forage_grass: CropMarket(),
+def _ejemplo_mercado() -> MetricasMercado:
+    return MetricasMercado(
+        cultivos={
+            IdCultivo.maiz: CultivoMercado(precio=4.8, typical_rendimiento=130.0, ingreso_por_acre=624.0, precio_tendencia="estable"),
+            IdCultivo.algodon: CultivoMercado(precio=0.72, typical_rendimiento=650.0, ingreso_por_acre=468.0, precio_tendencia="baja"),
+            IdCultivo.sorgo: CultivoMercado(precio=9.2, typical_rendimiento=60.0, ingreso_por_acre=309.0, precio_tendencia="alza"),
+            IdCultivo.soja: CultivoMercado(precio=11.5, typical_rendimiento=35.0, ingreso_por_acre=402.5, precio_tendencia="alza"),
+            IdCultivo.trigo: CultivoMercado(precio=6.1, typical_rendimiento=38.0, ingreso_por_acre=231.8, precio_tendencia="estable"),
+            IdCultivo.mani: CultivoMercado(precio=0.28, typical_rendimiento=3200.0, ingreso_por_acre=896.0, precio_tendencia="alza"),
+            IdCultivo.avena_cobertura: CultivoMercado(),
+            IdCultivo.pasto_forraje: CultivoMercado(),
         }
     )
 
 
-def test_score_rotations_returns_exactly_three():
-    soil = get_soil_rotation_metrics(33.5779, -101.8552)
-    climate = _sample_climate()
-    market = _sample_market()
+def test_puntaje_rotaciones_returns_exactly_three():
+    suelo = obtener_metricas_rotacion_suelo(33.5779, -101.8552)
+    clima = _ejemplo_clima()
+    mercado = _ejemplo_mercado()
 
-    rotations = score_rotations(Priority.water_saving, climate, soil, market)
+    rotaciones = puntaje_rotaciones(Prioridad.agua_ahorro, clima, suelo, mercado)
 
-    assert len(rotations) == 3
-    for r in rotations:
-        assert isinstance(r, ScoredRotation)
-        assert len(r.sequence) == 3
-        assert 0.0 <= r.scores.total <= 100.0
-        assert 0.0 <= r.scores.climate <= 100.0
-        assert 0.0 <= r.scores.soil <= 100.0
-        assert 0.0 <= r.scores.market <= 100.0
-        assert len(r.facts) > 0
+    assert len(rotaciones) == 3
+    for r in rotaciones:
+        assert isinstance(r, RotacionPuntuada)
+        assert len(r.secuencia) == 3
+        assert 0.0 <= r.puntajes.total <= 100.0
+        assert 0.0 <= r.puntajes.clima <= 100.0
+        assert 0.0 <= r.puntajes.suelo <= 100.0
+        assert 0.0 <= r.puntajes.mercado <= 100.0
+        assert len(r.hechos) > 0
 
     # Primera debe ser la actual
-    assert rotations[0].id == "current"
-    assert rotations[0].is_current is True
+    assert rotaciones[0].id == "actual"
+    assert rotaciones[0].es_actual is True
 
     # Siguientes dos deben ser sugerencias
-    assert rotations[1].id == "rot_01"
-    assert rotations[1].is_current is False
-    assert rotations[2].id == "rot_02"
-    assert rotations[2].is_current is False
+    assert rotaciones[1].id == "rot_01"
+    assert rotaciones[1].es_actual is False
+    assert rotaciones[2].id == "rot_02"
+    assert rotaciones[2].es_actual is False
 
 
-def test_priority_weights_change_ranking_and_scores():
-    soil = get_soil_rotation_metrics(33.5779, -101.8552)
-    climate = _sample_climate()
-    market = _sample_market()
+def test_prioridad_weights_change_ranking_and_puntajes():
+    suelo = obtener_metricas_rotacion_suelo(33.5779, -101.8552)
+    clima = _ejemplo_clima()
+    mercado = _ejemplo_mercado()
 
-    res_water = score_rotations(Priority.water_saving, climate, soil, market)
-    res_profit = score_rotations(Priority.profit, climate, soil, market)
+    res_agua = puntaje_rotaciones(Prioridad.agua_ahorro, clima, suelo, mercado)
+    res_ganancia = puntaje_rotaciones(Prioridad.ganancia, clima, suelo, mercado)
 
     # Los totales calculados cambian según los pesos de la prioridad
-    water_sug_total = res_water[1].scores.total
-    profit_sug_total = res_profit[1].scores.total
-    assert water_sug_total != profit_sug_total
+    agua_sug_total = res_agua[1].puntajes.total
+    ganancia_sug_total = res_ganancia[1].puntajes.total
+    assert agua_sug_total != ganancia_sug_total

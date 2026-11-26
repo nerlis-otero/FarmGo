@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // To use your own sprites, replace those PNGs while keeping the names and dimensions.
 type Frame = "idle" | "talk1" | "talk2" | "talk3" | "blink";
 const FRAMES: Frame[] = ["idle", "talk1", "talk2", "talk3", "blink"];
-const TALK_SEQUENCE: Frame[] = ["talk1", "talk2", "talk3", "talk2"];
+const TALK_SECUENCIA: Frame[] = ["talk1", "talk2", "talk3", "talk2"];
 
 export default function Blueby({ talking = false }: { talking?: boolean }) {
   const [frame, setFrame] = useState<Frame>("idle");
@@ -18,7 +18,7 @@ export default function Blueby({ talking = false }: { talking?: boolean }) {
     if (talking) {
       let i = 0;
       const id = setInterval(() => {
-        setFrame(TALK_SEQUENCE[i % TALK_SEQUENCE.length]);
+        setFrame(TALK_SECUENCIA[i % TALK_SECUENCIA.length]);
         i += 1;
       }, 130);
       return () => {

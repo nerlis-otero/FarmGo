@@ -1,21 +1,21 @@
-"""A moderator summarizes agreement and disagreement across the specialist agents."""
+"""Un moderador resume los acuerdos y desacuerdos entre los agentes especialistas."""
 import json
 
 from shared.config import MODEL_JUDGE
 from shared.groq_client import get_client
 
-SYSTEM_PROMPT = """You moderate a discussion between climate, soil, and market specialists
-advising a farmer. Use only the provided results: do not invent figures or crops and do not
-change any scores. Summarize points of agreement, disagreement, and a conclusion in at most
-three short sentences. The farmer makes the final decision."""
+PROMPT_SISTEMA = """Moderas una discusión entre especialistas en clima, suelo y mercado
+que asesoran a un agricultor. Usa solo los resultados proporcionados: no inventes cifras ni cultivos y no
+cambies ningún puntaje. Resume los puntos de acuerdo, desacuerdo y una conclusión en un máximo de
+tres frases cortas. La decisión final corresponde al agricultor."""
 
 
-def moderate(climate: dict, soil: dict, market: dict, priority: str) -> str:
-    payload = {"priority": priority, "climate": climate, "soil": soil, "market": market}
+def moderate(clima: dict, suelo: dict, mercado: dict, prioridad: str) -> str:
+    payload = {"prioridad": prioridad, "clima": clima, "suelo": suelo, "mercado": mercado}
     response = get_client().chat.completions.create(
         model=MODEL_JUDGE,
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": PROMPT_SISTEMA},
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
         ],
     )

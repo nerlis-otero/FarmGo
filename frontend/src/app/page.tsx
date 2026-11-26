@@ -4,60 +4,60 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BluebyStage from "@/components/BluebyStage";
 import MapPicker from "@/components/MapPicker";
-import { CROP_NAMES, PRIORITIES } from "@/data/labels";
-import { useCropCatalog } from "@/hooks/useCropCatalog";
+import { NOMBRES_CULTIVOS, PRIORIDADES } from "@/data/labels";
+import { useCatalogoCultivos } from "@/hooks/useCropCatalog";
 import { isInsideTexas } from "@/lib/texas";
-import type { CropId, Priority } from "@/types/contracts";
+import type { IdCultivo, Prioridad } from "@/types/contracts";
 
-type Step = "location" | "crops" | "priority";
-type Selected = { farmId: string; lat: number; lon: number } | null;
+type Step = "ubicacion" | "cultivos" | "prioridad";
+type Selected = { fincaId: string; lat: number; lon: number } | null;
 
 export default function Home() {
   const router = useRouter();
-  const { crops, error: cropError, loading: cropsLoading, retry: retryCrops } = useCropCatalog();
-  const [step, setStep] = useState<Step>("location");
+  const { cultivos, error: errorCultivos, loading: cargandoCultivos, retry: retryCultivos } = useCatalogoCultivos();
+  const [step, setStep] = useState<Step>("ubicacion");
   const [selected, setSelected] = useState<Selected>(null);
-  const [priority, setPriority] = useState<Priority | null>(null);
-  const [hasCrops, setHasCrops] = useState<boolean | null>(null);
-  const [currentCrops, setCurrentCrops] = useState<CropId[]>([]);
+  const [prioridad, setPrioridad] = useState<Prioridad | null>(null);
+  const [tieneCultivos, setHasCultivos] = useState<boolean | null>(null);
+  const [actualCultivos, setActualCultivos] = useState<IdCultivo[]>([]);
   const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState<string | null>(null);
+  const [ubicacionError, setUbicacionError] = useState<string | null>(null);
 
   const outsideTexas = selected ? !isInsideTexas(selected.lat, selected.lon) : false;
   const bluebyText =
-    step === "priority"
-      ? "What matters most this season?"
-      : step === "crops"
-        ? hasCrops === true
-          ? "Select the crops you grow now."
-          : hasCrops === false
-            ? "Got it — I’ll suggest a crop to start with."
-            : "Do you already grow crops?"
+    step === "prioridad"
+      ? "Que importa mas esta temporada?"
+      : step === "cultivos"
+        ? tieneCultivos === true
+          ? "Selecciona los cultivos que siembras actualmente."
+          : tieneCultivos === false
+            ? "Entendido: sugeriremos un cultivo para empezar."
+            : "¿Ya siembras cultivos?"
       : selected
         ? outsideTexas
-          ? "Marked. This preview is built for Texas."
-          : "Farm marked. Next: your crops."
-        : "Hi, I’m Blueby! Mark your farm on the map to get started.";
+          ? "Marcado. Esta vista previa está preparada para Texas."
+          : "Finca marcada. Siguiente: tus cultivos."
+        : "¡Hola, soy Blueby! Marca tu finca en el mapa para empezar.";
 
-  function useMyLocation() {
+  function useMyUbicacion() {
     if (!navigator.geolocation) {
-      setLocationError("Location isn’t available here. Tap the map instead.");
+      setUbicacionError("La ubicación no está disponible aquí. Toca el mapa en su lugar.");
       return;
     }
 
     setLocating(true);
-    setLocationError(null);
+    setUbicacionError(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setSelected({
-          farmId: "custom",
+          fincaId: "personalizado",
           lat: position.coords.latitude,
           lon: position.coords.longitude,
         });
         setLocating(false);
       },
       () => {
-        setLocationError("Couldn’t get location. Tap the map instead.");
+        setUbicacionError("No se pudo obtener la ubicación. Toca el mapa en su lugar.");
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 },
@@ -65,35 +65,35 @@ export default function Home() {
   }
 
   function goToComparison() {
-    if (!selected || !priority || hasCrops === null || (hasCrops && currentCrops.length === 0)) return;
+    if (!selected || !prioridad || tieneCultivos === null || (tieneCultivos && actualCultivos.length === 0)) return;
     const query = new URLSearchParams({
-      farm: selected.farmId,
+      finca: selected.fincaId,
       lat: String(selected.lat),
       lon: String(selected.lon),
-      priority,
-      hasCrops: hasCrops ? "yes" : "no",
+      prioridad,
+      tieneCultivos: tieneCultivos ? "si" : "no",
     });
-    if (hasCrops) query.set("currentCrops", currentCrops.join(","));
+    if (tieneCultivos) query.set("actualCultivos", actualCultivos.join(","));
     router.push(`/comparar?${query.toString()}`);
   }
 
-  const canContinueFromCrops =
-    hasCrops !== null &&
-    (!hasCrops || currentCrops.length > 0) &&
-    !cropsLoading &&
-    !cropError &&
-    crops.length > 0;
+  const canContinueFromCultivos =
+    tieneCultivos !== null &&
+    (!tieneCultivos || actualCultivos.length > 0) &&
+    !cargandoCultivos &&
+    !errorCultivos &&
+    cultivos.length > 0;
 
-  const steps: { id: Step; label: string }[] = [
-    { id: "location", label: "Location" },
-    { id: "crops", label: "Crops" },
-    { id: "priority", label: "Goal" },
+  const steps: { id: Step; etiqueta: string }[] = [
+    { id: "ubicacion", etiqueta: "Ubicación" },
+    { id: "cultivos", etiqueta: "Cultivos" },
+    { id: "prioridad", etiqueta: "Objetivo" },
   ];
 
   return (
     <BluebyStage text={bluebyText} compact>
       <div className="flex flex-col gap-3 rounded-2xl border border-navy/10 bg-white/95 p-4 shadow-soft sm:p-5">
-        <ol aria-label="Setup progress" className="flex flex-wrap gap-2 text-sm">
+        <ol aria-label="Progreso de la configuracion" className="flex flex-wrap gap-2 text-sm">
           {steps.map((item, index) => (
             <li
               key={item.id}
@@ -102,35 +102,35 @@ export default function Home() {
                 step === item.id ? "bg-indigo text-white" : "bg-mist text-navy/70"
               }`}
             >
-              {index + 1} · {item.label}
+              {index + 1} · {item.etiqueta}
             </li>
           ))}
         </ol>
 
-        {step === "location" ? (
+        {step === "ubicacion" ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1 className="text-2xl font-bold sm:text-3xl">Mark your farm</h1>
+              <h1 className="text-2xl font-bold sm:text-3xl">Marca tu finca</h1>
               <button
                 type="button"
-                onClick={useMyLocation}
+                onClick={useMyUbicacion}
                 disabled={locating}
                 className="min-h-10 rounded-lg border-2 border-indigo px-4 py-1.5 text-base font-bold text-indigo hover:bg-mist disabled:opacity-50"
               >
-                {locating ? "Finding…" : "Use my location"}
+                {locating ? "Buscando…" : "Usar mi ubicación"}
               </button>
             </div>
 
-            {locationError && (
+            {ubicacionError && (
               <p role="alert" className="text-sm font-semibold text-low">
-                {locationError}
+                {ubicacionError}
               </p>
             )}
             <MapPicker
               value={selected ? { lat: selected.lat, lng: selected.lon } : null}
               onChange={({ lat, lng }) => {
-                setSelected({ farmId: "custom", lat, lon: lng });
-                setLocationError(null);
+                setSelected({ fincaId: "personalizado", lat, lon: lng });
+                setUbicacionError(null);
               }}
               showLocateButton={false}
               showStatus={false}
@@ -141,12 +141,12 @@ export default function Home() {
                   ✓ Marked
                 </p>
               ) : (
-                <p className="text-sm text-navy/65">Tap the map to mark your field</p>
+                <p className="text-sm text-navy/65">Toca el mapa para marcar tu parcela</p>
               )}
               <button
                 type="button"
                 disabled={!selected}
-                onClick={() => setStep("crops")}
+                onClick={() => setStep("cultivos")}
                 className="min-h-10 rounded-lg bg-indigo px-6 py-1.5 font-bold text-white shadow-sm transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Continue
@@ -154,125 +154,125 @@ export default function Home() {
             </div>
             {outsideTexas && (
               <p className="rounded-lg bg-straw px-3 py-2 text-sm font-semibold">
-                Built for Texas — results outside the state are examples only.
+                Hecho para Texas — los resultados fuera del estado son solo ejemplos.
               </p>
             )}
           </>
-        ) : step === "crops" ? (
+        ) : step === "cultivos" ? (
           <div className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-3">
-              <legend className="text-2xl font-bold sm:text-3xl">Your crops</legend>
+              <legend className="text-2xl font-bold sm:text-3xl">Tus cultivos</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {[
-                  { value: true, label: "I grow crops" },
-                  { value: false, label: "Starting fresh" },
+                  { value: true, etiqueta: "Siembro cultivos" },
+                  { value: false, etiqueta: "Empezar de cero" },
                 ].map((answer) => (
                   <label
                     key={String(answer.value)}
                     className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 ${
-                      hasCrops === answer.value
+                      tieneCultivos === answer.value
                         ? "border-fern bg-foam"
                         : "border-navy/15 bg-white hover:border-fern"
                     }`}
                   >
                     <input
                       type="radio"
-                      name="hasCrops"
-                      checked={hasCrops === answer.value}
-                      onChange={() => setHasCrops(answer.value)}
+                      name="tieneCultivos"
+                      checked={tieneCultivos === answer.value}
+                      onChange={() => setHasCultivos(answer.value)}
                       className="h-5 w-5 accent-indigo"
                     />
-                    <span className="font-bold">{answer.label}</span>
+                    <span className="font-bold">{answer.etiqueta}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
 
-            {hasCrops && (
+            {tieneCultivos && (
               <fieldset className="flex flex-col gap-3">
-                <legend className="text-lg font-bold">Select what you grow</legend>
-                {cropsLoading ? (
+                <legend className="text-lg font-bold">Selecciona lo que siembras</legend>
+                {cargandoCultivos ? (
                   <p role="status" className="text-navy/70">
-                    Loading crops…
+                    Cargando cultivos…
                   </p>
-                ) : cropError ? (
+                ) : errorCultivos ? (
                   <div role="alert" className="rounded-lg bg-straw p-3">
-                    <p>{cropError}</p>
+                    <p>{errorCultivos}</p>
                     <button
                       type="button"
-                      onClick={retryCrops}
+                      onClick={retryCultivos}
                       className="mt-2 font-bold text-indigo underline"
                     >
-                      Try again
+                      Intentar de nuevo
                     </button>
                   </div>
-                ) : crops.length === 0 ? (
+                ) : cultivos.length === 0 ? (
                   <p role="alert" className="rounded-lg bg-straw p-3">
-                    No crop options available.
+                    No hay opciones de cultivos disponibles.
                   </p>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {crops.map((crop) => (
+                    {cultivos.map((cultivo) => (
                       <label
-                        key={crop.crop_id}
+                        key={cultivo.id_cultivo}
                         className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 ${
-                          currentCrops.includes(crop.crop_id)
+                          actualCultivos.includes(cultivo.id_cultivo)
                             ? "border-fern bg-foam"
                             : "border-navy/15 bg-white"
                         }`}
                       >
                         <input
                           type="checkbox"
-                          checked={currentCrops.includes(crop.crop_id)}
+                          checked={actualCultivos.includes(cultivo.id_cultivo)}
                           onChange={(event) => {
-                            setCurrentCrops((selectedCrops) =>
+                            setActualCultivos((selectedCultivos) =>
                               event.target.checked
-                                ? [...selectedCrops, crop.crop_id]
-                                : selectedCrops.filter((id) => id !== crop.crop_id),
+                                ? [...selectedCultivos, cultivo.id_cultivo]
+                                : selectedCultivos.filter((id) => id !== cultivo.id_cultivo),
                             );
                           }}
                           className="h-5 w-5 accent-indigo"
                         />
-                        <span className="font-semibold">{CROP_NAMES[crop.crop_id]}</span>
+                        <span className="font-semibold">{NOMBRES_CULTIVOS[cultivo.id_cultivo]}</span>
                       </label>
                     ))}
                   </div>
                 )}
-                {hasCrops && currentCrops.length === 0 && !cropsLoading && !cropError && (
-                  <p className="text-sm font-semibold text-low">Select at least one crop.</p>
+                {tieneCultivos && actualCultivos.length === 0 && !cargandoCultivos && !errorCultivos && (
+                  <p className="text-sm font-semibold text-low">Selecciona al menos un cultivo.</p>
                 )}
               </fieldset>
             )}
-            {cropError && !hasCrops && (
+            {errorCultivos && !tieneCultivos && (
               <div role="alert" className="rounded-lg bg-straw p-3">
-                <p>{cropError}</p>
+                <p>{errorCultivos}</p>
                 <button
                   type="button"
-                  onClick={retryCrops}
+                  onClick={retryCultivos}
                   className="mt-2 font-bold text-indigo underline"
                 >
-                  Try again
+                  Intentar de nuevo
                 </button>
               </div>
             )}
-            {!cropsLoading && !cropError && crops.length === 0 && (
+            {!cargandoCultivos && !errorCultivos && cultivos.length === 0 && (
               <p role="alert" className="rounded-lg bg-straw p-3">
-                No crop options available.
+                No hay opciones de cultivos disponibles.
               </p>
             )}
 
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setStep("location")}
+                onClick={() => setStep("ubicacion")}
                 className="min-h-11 rounded-lg border-2 border-navy/25 px-5 py-2 font-bold hover:bg-mist"
               >
                 Back
               </button>
               <button
                 type="button"
-                disabled={!canContinueFromCrops}
-                onClick={() => setStep("priority")}
+                disabled={!canContinueFromCultivos}
+                onClick={() => setStep("prioridad")}
                 className="min-h-11 rounded-lg bg-indigo px-7 py-2 font-bold text-white shadow-sm transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Continue
@@ -281,27 +281,27 @@ export default function Home() {
           </div>
         ) : (
           <fieldset className="flex flex-col gap-3">
-            <legend className="text-2xl font-bold sm:text-3xl">Your goal</legend>
+            <legend className="text-2xl font-bold sm:text-3xl">Tu objetivo</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {PRIORITIES.map((option) => (
+              {PRIORIDADES.map((option) => (
                 <label
                   key={option.id}
                   className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition-colors ${
-                    priority === option.id
+                    prioridad === option.id
                       ? "border-fern bg-foam"
                       : "border-navy/15 bg-white hover:border-fern"
                   }`}
                 >
                   <input
                     type="radio"
-                    name="priority"
+                    name="prioridad"
                     value={option.id}
-                    checked={priority === option.id}
-                    onChange={() => setPriority(option.id)}
+                    checked={prioridad === option.id}
+                    onChange={() => setPrioridad(option.id)}
                     className="mt-1 h-5 w-5 accent-indigo"
                   />
                   <span>
-                    <span className="block font-bold">{option.label}</span>
+                    <span className="block font-bold">{option.etiqueta}</span>
                     <span className="mt-0.5 block text-sm text-navy/65">{option.hint}</span>
                   </span>
                 </label>
@@ -310,18 +310,18 @@ export default function Home() {
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setStep("crops")}
+                onClick={() => setStep("cultivos")}
                 className="min-h-11 rounded-lg border-2 border-navy/25 px-5 py-2 font-bold hover:bg-mist"
               >
                 Back
               </button>
               <button
                 type="button"
-                disabled={!priority}
+                disabled={!prioridad}
                 onClick={goToComparison}
                 className="min-h-11 rounded-lg bg-indigo px-7 py-2 font-bold text-white shadow-sm transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Compare plans
+                Comparar planes
               </button>
             </div>
           </fieldset>
