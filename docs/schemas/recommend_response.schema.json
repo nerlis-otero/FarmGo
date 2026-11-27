@@ -1,16 +1,16 @@
 {
   "$defs": {
-    "ResumenAnalisisAgente": {
+    "AgentAnalysisSummary": {
       "properties": {
         "status": {
           "enum": [
-            "completo",
-            "no_disponible"
+            "complete",
+            "unavailable"
           ],
           "title": "Status",
           "type": "string"
         },
-        "puntaje": {
+        "score": {
           "anyOf": [
             {
               "maximum": 100,
@@ -22,9 +22,9 @@
             }
           ],
           "default": null,
-          "title": "Puntaje"
+          "title": "Score"
         },
-        "recomendacion": {
+        "recommendation": {
           "anyOf": [
             {
               "type": "string"
@@ -34,7 +34,7 @@
             }
           ],
           "default": null,
-          "title": "Recomendacion"
+          "title": "Recommendation"
         },
         "alternatives": {
           "items": {
@@ -43,11 +43,11 @@
           "title": "Alternatives",
           "type": "array"
         },
-        "razones": {
+        "reasons": {
           "items": {
             "type": "string"
           },
-          "title": "Razones",
+          "title": "Reasons",
           "type": "array"
         },
         "error": {
@@ -66,10 +66,10 @@
       "required": [
         "status"
       ],
-      "title": "ResumenAnalisisAgente",
+      "title": "AgentAnalysisSummary",
       "type": "object"
     },
-    "ResumenDiscusionAgente": {
+    "AgentDiscussionSummary": {
       "properties": {
         "agreements": {
           "items": {
@@ -110,41 +110,41 @@
           "title": "Error"
         }
       },
-      "title": "ResumenDiscusionAgente",
+      "title": "AgentDiscussionSummary",
       "type": "object"
     },
-    "IdCultivo": {
+    "CropId": {
       "enum": [
-        "maiz",
-        "algodon",
-        "sorgo",
-        "soja",
-        "trigo",
-        "mani",
-        "avena_cobertura",
-        "pasto_forraje"
+        "corn",
+        "cotton",
+        "sorghum",
+        "soybean",
+        "wheat",
+        "peanut",
+        "oats_cover",
+        "forage_grass"
       ],
-      "title": "IdCultivo",
+      "title": "CropId",
       "type": "string"
     },
-    "PuntajesDimension": {
+    "DimensionScores": {
       "properties": {
-        "clima": {
+        "climate": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Clima",
+          "title": "Climate",
           "type": "number"
         },
-        "suelo": {
+        "soil": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Suelo",
+          "title": "Soil",
           "type": "number"
         },
-        "mercado": {
+        "market": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Mercado",
+          "title": "Market",
           "type": "number"
         },
         "total": {
@@ -155,17 +155,17 @@
         }
       },
       "required": [
-        "clima",
-        "suelo",
-        "mercado",
+        "climate",
+        "soil",
+        "market",
         "total"
       ],
-      "title": "PuntajesDimension",
+      "title": "DimensionScores",
       "type": "object"
     },
-    "VeredictoAgricultor": {
+    "FarmerVerdict": {
       "properties": {
-        "mejor_cultivo_para_sembrar": {
+        "best_crop_to_grow": {
           "anyOf": [
             {
               "type": "string"
@@ -175,9 +175,9 @@
             }
           ],
           "default": null,
-          "title": "Mejor cultivo para sembrar"
+          "title": "Best Crop To Grow"
         },
-        "mejor_cultivo_para_vender": {
+        "best_crop_to_sell": {
           "anyOf": [
             {
               "type": "string"
@@ -187,9 +187,9 @@
             }
           ],
           "default": null,
-          "title": "Mejor cultivo para vender"
+          "title": "Best Crop To Sell"
         },
-        "rotacion_recomendada": {
+        "recommended_rotation": {
           "anyOf": [
             {
               "type": "string"
@@ -199,9 +199,9 @@
             }
           ],
           "default": null,
-          "title": "Recomendado Rotacion"
+          "title": "Recommended Rotation"
         },
-        "mejor_cultivo_general": {
+        "best_overall_crop": {
           "anyOf": [
             {
               "type": "string"
@@ -211,196 +211,196 @@
             }
           ],
           "default": null,
-          "title": "Mejor Overall Cultivo"
+          "title": "Best Overall Crop"
         },
-        "razonamiento": {
-          "title": "Razonamiento",
+        "reasoning": {
+          "title": "Reasoning",
           "type": "string"
         },
-        "confianza": {
+        "confidence": {
           "enum": [
-            "bajo",
-            "medio",
-            "alto"
+            "low",
+            "medium",
+            "high"
           ],
-          "title": "Confianza",
+          "title": "Confidence",
           "type": "string"
         },
-        "cosas_a_considerar": {
+        "things_to_consider": {
           "items": {
             "type": "string"
           },
-          "title": "Cosas a considerar",
+          "title": "Things To Consider",
           "type": "array"
         },
-        "faltantes": {
+        "gaps": {
           "items": {
             "type": "string"
           },
-          "title": "Faltantes",
+          "title": "Gaps",
           "type": "array"
         },
-        "juez_usado": {
-          "title": "Juez usado",
+        "judge_used": {
+          "title": "Judge Used",
           "type": "boolean"
         }
       },
       "required": [
-        "razonamiento",
-        "confianza",
-        "juez_usado"
+        "reasoning",
+        "confidence",
+        "judge_used"
       ],
-      "title": "VeredictoAgricultor",
+      "title": "FarmerVerdict",
       "type": "object"
     },
-    "InformeMultiAgente": {
+    "MultiAgentReport": {
       "properties": {
-        "clima": {
+        "climate": {
           "$ref": "#/$defs/AgentAnalysisSummary"
         },
-        "suelo": {
+        "soil": {
           "$ref": "#/$defs/AgentAnalysisSummary"
         },
-        "mercado": {
+        "market": {
           "$ref": "#/$defs/AgentAnalysisSummary"
         },
-        "discusion": {
+        "discussion": {
           "additionalProperties": {
             "$ref": "#/$defs/AgentDiscussionSummary"
           },
-          "title": "Discusion",
+          "title": "Discussion",
           "type": "object"
         },
-        "veredicto": {
+        "verdict": {
           "$ref": "#/$defs/FarmerVerdict"
         }
       },
       "required": [
-        "clima",
-        "suelo",
-        "mercado",
-        "discusion",
-        "veredicto"
+        "climate",
+        "soil",
+        "market",
+        "discussion",
+        "verdict"
       ],
-      "title": "InformeMultiAgente",
+      "title": "MultiAgentReport",
       "type": "object"
     },
-    "Prioridad": {
+    "Priority": {
       "enum": [
-        "Ganancia",
-        "Ahorro de agua",
-        "Salud del suelo",
-        "Equilibrado"
+        "Profit",
+        "Water Saving",
+        "Soil Health",
+        "Balanced"
       ],
-      "title": "Prioridad",
+      "title": "Priority",
       "type": "string"
     },
-    "ResultadoRotacion": {
+    "RotationResult": {
       "properties": {
         "id": {
-          "title": "Identificador",
+          "title": "Id",
           "type": "string"
         },
-        "etiqueta": {
-          "title": "Etiqueta",
+        "label": {
+          "title": "Label",
           "type": "string"
         },
-        "secuencia": {
+        "sequence": {
           "items": {
             "$ref": "#/$defs/CropId"
           },
-          "title": "Secuencia",
+          "title": "Sequence",
           "type": "array"
         },
-        "es_actual": {
-          "title": "Es actual",
+        "is_current": {
+          "title": "Is Current",
           "type": "boolean"
         },
-        "puntajes": {
+        "scores": {
           "$ref": "#/$defs/DimensionScores"
         },
-        "porque": {
+        "why": {
           "title": "Why",
           "type": "string"
         },
-        "evidencia": {
+        "evidence": {
           "items": {
             "type": "string"
           },
-          "title": "Evidencia",
+          "title": "Evidence",
           "type": "array"
         },
-        "beneficios": {
+        "benefits": {
           "items": {
             "type": "string"
           },
-          "title": "Beneficios",
+          "title": "Benefits",
           "type": "array"
         },
-        "faltantes": {
+        "gaps": {
           "items": {
             "type": "string"
           },
-          "title": "Faltantes",
+          "title": "Gaps",
           "type": "array"
         },
-        "riesgos": {
+        "risks": {
           "items": {
             "type": "string"
           },
-          "title": "Riesgos",
+          "title": "Risks",
           "type": "array"
         }
       },
       "required": [
         "id",
-        "etiqueta",
-        "secuencia",
-        "es_actual",
-        "puntajes",
-        "porque",
-        "evidencia",
-        "beneficios",
-        "faltantes",
-        "riesgos"
+        "label",
+        "sequence",
+        "is_current",
+        "scores",
+        "why",
+        "evidence",
+        "benefits",
+        "gaps",
+        "risks"
       ],
-      "title": "ResultadoRotacion",
+      "title": "RotationResult",
       "type": "object"
     }
   },
   "properties": {
-    "id_finca": {
-      "title": "Identificador de finca",
+    "farm_id": {
+      "title": "Farm Id",
       "type": "string"
     },
-    "prioridad": {
+    "priority": {
       "$ref": "#/$defs/Priority"
     },
-    "id_mejor_rotacion": {
-      "title": "Identificador de mejor rotación",
+    "best_rotation_id": {
+      "title": "Best Rotation Id",
       "type": "string"
     },
-    "rotaciones": {
+    "rotations": {
       "items": {
         "$ref": "#/$defs/RotationResult"
       },
       "maxItems": 3,
       "minItems": 3,
-      "title": "Rotaciones",
+      "title": "Rotations",
       "type": "array"
     },
-    "notas_datos": {
+    "data_notes": {
       "items": {
         "type": "string"
       },
-      "title": "Notas de datos",
+      "title": "Data Notes",
       "type": "array"
     },
     "disclaimer": {
       "title": "Disclaimer",
       "type": "string"
     },
-    "informe_agente": {
+    "agent_report": {
       "anyOf": [
         {
           "$ref": "#/$defs/MultiAgentReport"
@@ -413,12 +413,12 @@
     }
   },
   "required": [
-    "id_finca",
-    "prioridad",
-    "id_mejor_rotacion",
-    "rotaciones",
+    "farm_id",
+    "priority",
+    "best_rotation_id",
+    "rotations",
     "disclaimer"
   ],
-  "title": "RespuestaRecomendacion",
+  "title": "RecommendResponse",
   "type": "object"
 }

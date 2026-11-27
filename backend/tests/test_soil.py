@@ -4,31 +4,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.contracts import IdCultivo, MetricasRotacionSuelo
-from app.services.soil_service import obtener_metricas_rotacion_suelo
+from app.contracts import CropId, SoilRotationMetrics
+from app.services.soil_service import get_soil_rotation_metrics
 
 
-def test_get_suelo_rotacion_metrics_finca_1():
-    # Coordenadas de finca_1 (Lubbock)
-    metrics = obtener_metricas_rotacion_suelo(33.5779, -101.8552)
+def test_get_soil_rotation_metrics_farm_1():
+    # Coordenadas de farm_1 (Lubbock)
+    metrics = get_soil_rotation_metrics(33.5779, -101.8552)
 
-    assert isinstance(metrics, MetricasRotacionSuelo)
-    assert metrics.suelo.textura is not None
-    assert metrics.suelo.drenaje_class is not None
-    assert metrics.suelo.organico_materia_pct is not None
-    assert metrics.suelo.erodabilidad_k is not None
+    assert isinstance(metrics, SoilRotationMetrics)
+    assert metrics.soil.texture is not None
+    assert metrics.soil.drainage_class is not None
+    assert metrics.soil.organic_matter_pct is not None
+    assert metrics.soil.erodibility_k is not None
 
     # Debe deducir una rotación actual de 3 cultivos válidos
-    assert metrics.actual_rotacion is not None
-    assert len(metrics.actual_rotacion) == 3
-    for cultivo in metrics.actual_rotacion:
-        assert isinstance(cultivo, IdCultivo)
+    assert metrics.current_rotation is not None
+    assert len(metrics.current_rotation) == 3
+    for crop in metrics.current_rotation:
+        assert isinstance(crop, CropId)
 
 
-def test_get_suelo_rotacion_metrics_custom_point():
+def test_get_soil_rotation_metrics_custom_point():
     # Coordenadas arbitrarias dentro de Texas
-    metrics = obtener_metricas_rotacion_suelo(30.2672, -97.7431)
+    metrics = get_soil_rotation_metrics(30.2672, -97.7431)
 
-    assert isinstance(metrics, MetricasRotacionSuelo)
-    assert metrics.suelo.textura is not None
-    assert len(metrics.actual_rotacion) == 3
+    assert isinstance(metrics, SoilRotationMetrics)
+    assert metrics.soil.texture is not None
+    assert len(metrics.current_rotation) == 3

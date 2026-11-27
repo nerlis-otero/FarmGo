@@ -9,22 +9,22 @@ client = Groq(
 )
 
 prompt = f"""
-Eres asesor agrícola.
+You are an agricultural advisor.
 
-Puntaje de clima: 88
-Puntaje de suelo: 81
-Puntaje de mercado: 77
+Climate score: 88
+Soil score: 81
+Market score: 77
 
-Cultivo recomendado: Maíz
+Recommended crop: Corn
 
-Explica SOLAMENTE por qué se recomendó este cultivo.
+Explain ONLY why this crop was recommended.
 
-Usa máximo 5 viñetas.
+Use maximum 5 bullet points.
 
-No inventes recomendaciones agronómicas.
-No inventes variedades.
-No inventes cifras.
-Usa solo la información proporcionada.
+Do not invent agronomic recommendations.
+Do not invent varieties.
+Do not invent numbers.
+Use only the information provided.
 
 """
 

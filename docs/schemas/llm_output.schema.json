@@ -1,54 +1,54 @@
 {
   "$defs": {
-    "ExplicacionRotacionLLM": {
+    "LLMRotationExplanation": {
       "description": "Lo único que devuelve el modelo de lenguaje, por rotación.",
       "properties": {
-        "rotacion_id": {
-          "title": "Identificador de rotación",
+        "rotation_id": {
+          "title": "Rotation Id",
           "type": "string"
         },
-        "porque": {
+        "why": {
           "title": "Why",
           "type": "string"
         },
-        "evidencia": {
+        "evidence": {
           "items": {
             "type": "string"
           },
-          "title": "Evidencia",
+          "title": "Evidence",
           "type": "array"
         },
-        "beneficios": {
+        "benefits": {
           "items": {
             "type": "string"
           },
-          "title": "Beneficios",
+          "title": "Benefits",
           "type": "array"
         },
-        "faltantes": {
+        "gaps": {
           "items": {
             "type": "string"
           },
-          "title": "Faltantes",
+          "title": "Gaps",
           "type": "array"
         },
-        "riesgos": {
+        "risks": {
           "items": {
             "type": "string"
           },
-          "title": "Riesgos",
+          "title": "Risks",
           "type": "array"
         }
       },
       "required": [
-        "rotacion_id",
-        "porque",
-        "evidencia",
-        "beneficios",
-        "faltantes",
-        "riesgos"
+        "rotation_id",
+        "why",
+        "evidence",
+        "benefits",
+        "gaps",
+        "risks"
       ],
-      "title": "ExplicacionRotacionLLM",
+      "title": "LLMRotationExplanation",
       "type": "object"
     }
   },
@@ -64,6 +64,6 @@
   "required": [
     "explanations"
   ],
-  "title": "SalidaLLM",
+  "title": "LLMOutput",
   "type": "object"
 }

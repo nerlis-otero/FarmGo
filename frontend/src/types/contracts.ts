@@ -1,114 +1,114 @@
 /**
- * FarmGo datos contracts (mirrored from backend/app/contracts.py).
+ * FarmGo data contracts (mirrored from backend/app/contracts.py).
  * Keep the backend contract and docs/contracts.md in sync when changing these types.
  */
 
-export type IdCultivo =
-  | "maiz" | "algodon" | "sorgo" | "soja"
-  | "trigo" | "mani" | "avena_cobertura" | "pasto_forraje";
+export type CropId =
+  | "corn" | "cotton" | "sorghum" | "soybean"
+  | "wheat" | "peanut" | "oats_cover" | "forage_grass";
 
-export const IDS_CULTIVOS: IdCultivo[] = [
-  "maiz",
-  "algodon",
-  "sorgo",
-  "soja",
-  "trigo",
-  "mani",
-  "avena_cobertura",
-  "pasto_forraje",
+export const CROP_IDS: CropId[] = [
+  "corn",
+  "cotton",
+  "sorghum",
+  "soybean",
+  "wheat",
+  "peanut",
+  "oats_cover",
+  "forage_grass",
 ];
 
-export type Prioridad = "Ganancia" | "Ahorro de agua" | "Salud del suelo" | "Equilibrado";
+export type Priority = "Profit" | "Water Saving" | "Soil Health" | "Balanced";
 
-export const PRIORIDADES: Prioridad[] = ["Ganancia", "Ahorro de agua", "Salud del suelo", "Equilibrado"];
+export const PRIORITIES: Priority[] = ["Profit", "Water Saving", "Soil Health", "Balanced"];
 
-export const PESOS_PRIORIDAD: Record<
-  Prioridad,
-  { clima: number; suelo: number; mercado: number }
+export const PRIORITY_WEIGHTS: Record<
+  Priority,
+  { climate: number; soil: number; market: number }
 > = {
-  Ganancia: { clima: 0.25, suelo: 0.15, mercado: 0.6 },
-  "Ahorro de agua": { clima: 0.55, suelo: 0.3, mercado: 0.15 },
-  "Salud del suelo": { clima: 0.2, suelo: 0.6, mercado: 0.2 },
-  Equilibrado: { clima: 0.35, suelo: 0.35, mercado: 0.3 },
+  Profit: { climate: 0.25, soil: 0.15, market: 0.6 },
+  "Water Saving": { climate: 0.55, soil: 0.3, market: 0.15 },
+  "Soil Health": { climate: 0.2, soil: 0.6, market: 0.2 },
+  Balanced: { climate: 0.35, soil: 0.35, market: 0.3 },
 };
 
-/** POST /recomendar accepts either id_finca or a latitude/longitude pair. */
-export interface SolicitudRecomendacion {
-  id_finca?: string;
+/** POST /recommend accepts either farm_id or a latitude/longitude pair. */
+export interface RecommendRequest {
+  farm_id?: string;
   lat?: number;
   lon?: number;
-  prioridad: Prioridad;
-  cultivos_actuales?: IdCultivo[];
+  priority: Priority;
+  current_crops?: CropId[];
 }
 
-export interface PuntajesDimension {
-  clima: number; // 0-100
-  suelo: number;    // 0-100
-  mercado: number;  // 0-100
-  total: number;   // Weighted sum for the selected prioridad
+export interface DimensionScores {
+  climate: number; // 0-100
+  soil: number;    // 0-100
+  market: number;  // 0-100
+  total: number;   // Weighted sum for the selected priority
 }
 
-export interface ResultadoRotacion {
-  id: string;            // "actual", "rot_01", "rot_02"
-  etiqueta: string;
-  secuencia: IdCultivo[];    // 3 temporadas
-  es_actual: boolean;
-  puntajes: PuntajesDimension;
-  porque: string;
-  evidencia: string[];
-  beneficios: string[];
-  faltantes: string[];
-  riesgos: string[];
+export interface RotationResult {
+  id: string;            // "current", "rot_01", "rot_02"
+  label: string;
+  sequence: CropId[];    // 3 temporadas
+  is_current: boolean;
+  scores: DimensionScores;
+  why: string;
+  evidence: string[];
+  benefits: string[];
+  gaps: string[];
+  risks: string[];
 }
 
-export interface ResumenAnalisisAgente {
-  status: "completo" | "no_disponible";
-  puntaje: number | null;
-  recomendacion: string | null;
+export interface AgentAnalysisSummary {
+  status: "complete" | "unavailable";
+  score: number | null;
+  recommendation: string | null;
   alternatives: string[];
-  razones: string[];
+  reasons: string[];
   error: string | null;
 }
 
-export interface ResumenDiscusionAgente {
+export interface AgentDiscussionSummary {
   agreements: string[];
   disagreements: string[];
   position: string | null;
   error: string | null;
 }
 
-export interface VeredictoAgricultor {
-  mejor_cultivo_para_sembrar: string | null;
-  mejor_cultivo_para_vender: string | null;
-  rotacion_recomendada: string | null;
-  mejor_cultivo_general: string | null;
-  razonamiento: string;
-  confianza: "bajo" | "medio" | "alto";
-  cosas_a_considerar: string[];
-  faltantes: string[];
-  juez_usado: boolean;
+export interface FarmerVerdict {
+  best_crop_to_grow: string | null;
+  best_crop_to_sell: string | null;
+  recommended_rotation: string | null;
+  best_overall_crop: string | null;
+  reasoning: string;
+  confidence: "low" | "medium" | "high";
+  things_to_consider: string[];
+  gaps: string[];
+  judge_used: boolean;
 }
 
-export interface InformeMultiAgente {
-  clima: ResumenAnalisisAgente;
-  suelo: ResumenAnalisisAgente;
-  mercado: ResumenAnalisisAgente;
-  discusion: Record<string, ResumenDiscusionAgente>;
-  veredicto: VeredictoAgricultor;
+export interface MultiAgentReport {
+  climate: AgentAnalysisSummary;
+  soil: AgentAnalysisSummary;
+  market: AgentAnalysisSummary;
+  discussion: Record<string, AgentDiscussionSummary>;
+  verdict: FarmerVerdict;
 }
 
-export interface RespuestaRecomendacion {
-  id_finca: string;
-  prioridad: Prioridad;
-  id_mejor_rotacion: string;
-  rotaciones: [ResultadoRotacion, ResultadoRotacion, ResultadoRotacion]; // siempre 3, una es la actual
-  notas_datos: string[];
+export interface RecommendResponse {
+  farm_id: string;
+  priority: Priority;
+  best_rotation_id: string;
+  rotations: [RotationResult, RotationResult, RotationResult]; // siempre 3, una es la actual
+  data_notes: string[];
   disclaimer: string;
-  informe_agente: InformeMultiAgente | null;
+  agent_report: MultiAgentReport | null;
 }
 
-export interface Finca {
-  id_finca: string;
+export interface Farm {
+  farm_id: string;
   name: string;
   lat: number;
   lon: number;

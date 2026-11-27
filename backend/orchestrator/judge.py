@@ -1,123 +1,123 @@
-"""Agente juez: lee el análisis y la discusión, y emite el veredicto final."""
+"""Judge agent: reads the analyses and the discussion, then gives the final verdict."""
 import json
 
 from shared.config import MODEL_JUDGE
 from shared.groq_client import get_client
 from shared.json_utils import parse_llm_json
 
-PROMPT_JUEZ = """Eres el agente Juez de una aplicación de asesoría agricola. Tres agentes especialistas
-(clima, suelo, mercado) analizaron la tierra de un agricultor y luego discutieron sus hallazgos.
-Pondera sus posiciones segun la prioridad del agricultor (ganancia, agua_ahorro, suelo_salud o equilibrado).
-Usa solo los datos proporcionados. No inventes cifras. Si faltan datos o los agentes no están de acuerdo
-en algo importante, explicalo en cosasAConsiderar y enumerate en faltantes.
-Responde SOLAMENTE con JSON con las claves:
-mejorCultivoParaSembrar, mejorCultivoParaVender, rotacionRecomendada, mejorCultivoGeneral,
-razonamiento (2-4 frases cortas en espanol sencillo para un agricultor),
-confianza ("bajo", "medio" o "alto"),
-cosasAConsiderar (lista de precauciones practicas en espanol sencillo),
-faltantes (lista de cadenas cortas)."""
+JUDGE_PROMPT = """You are the Judge agent of a farm advisory app. Three specialist agents
+(climate, soil, market) analyzed a farmer's land and then discussed their findings.
+Weigh their positions according to the farmer's priority (profit, water_saving, soil_health or balanced).
+Use only the data provided. Do not invent numbers. If data is missing or the agents disagree
+on something important, explain it in thingsToConsider and list it in gaps.
+Respond ONLY with JSON with keys:
+bestCropToGrow, bestCropToSell, recommendedRotation, bestOverallCrop,
+reasoning (2-4 short sentences in plain English for a farmer),
+confidence ("low", "medium" or "high"),
+thingsToConsider (list of practical cautions in plain English),
+gaps (list of short strings)."""
 
 
-def _formatear_cultivo(val: str | None) -> str | None:
+def _format_crop(val: str | None) -> str | None:
     if not val:
         return None
     c = str(val).lower().strip()
     mapping = {
-        "mani": "Maní",
-        "manis": "Maní",
-        "algodon": "Algodón",
-        "maiz": "Maíz",
-        "sorgo": "Sorgo",
-        "soja": "Soja",
-        "soja": "Soja",
-        "trigo": "Trigo",
-        "avena": "Avena de cobertura",
-        "avena_cobertura": "Avena de cobertura",
-        "avena de cobertura": "Avena de cobertura",
+        "peanut": "Peanuts",
+        "peanuts": "Peanuts",
+        "cotton": "Cotton",
+        "corn": "Corn",
+        "sorghum": "Sorghum",
+        "soybean": "Soybean",
+        "soybeans": "Soybean",
+        "wheat": "Wheat",
+        "oats": "Cover crop oats",
+        "oats_cover": "Cover crop oats",
+        "oats cover crop": "Cover crop oats",
     }
     return mapping.get(c, c.replace("_", " ").title())
 
 
-def _judge_respaldo(analisis: dict, prioridad: str, mejor_plan: dict | None = None) -> dict:
-    clima_cultivo = next(iter(analisis.get("clima", {}).get("cultivosCandidatos", ["Sorgo"])), "Sorgo")
-    mercado_cultivo = analisis.get("mercado", {}).get("mejorCultivoMercado", "Algodón")
+def _judge_fallback(analyses: dict, priority: str, best_plan: dict | None = None) -> dict:
+    climate_crop = next(iter(analyses.get("climate", {}).get("candidateCrops", ["Sorghum"])), "Sorghum")
+    market_crop = analyses.get("market", {}).get("bestMarketCrop", "Cotton")
     
-    if mejor_plan and mejor_plan.get("etiqueta"):
-        suelo_rot = mejor_plan["etiqueta"]
-    elif mejor_plan and mejor_plan.get("secuencia"):
-        suelo_rot = " → ".join(c.replace("_", " ").title() for c in mejor_plan["secuencia"])
+    if best_plan and best_plan.get("label"):
+        soil_rot = best_plan["label"]
+    elif best_plan and best_plan.get("sequence"):
+        soil_rot = " → ".join(c.replace("_", " ").title() for c in best_plan["sequence"])
     else:
-        suelo_rot = analisis.get("suelo", {}).get("rotacionRecomendada", "Sorgo → Avena de cobertura → Algodón")
+        soil_rot = analyses.get("soil", {}).get("recommendedRotation", "Sorghum → Oats cover crop → Cotton")
 
-    p = prioridad.lower().replace(" ", "_")
-    seq = mejor_plan.get("secuencia", []) if mejor_plan else []
-    first_cultivo = seq[0].replace("_", " ").title() if seq else None
+    p = priority.lower().replace(" ", "_")
+    seq = best_plan.get("sequence", []) if best_plan else []
+    first_crop = seq[0].replace("_", " ").title() if seq else None
 
-    if "agua" in p:
-        mejor_overall = first_cultivo or "Algodón"
-        razonamiento = (
-            f"El consenso multiagente respalda firmemente el plan mejor puntuado ({suelo_rot}). "
-            "Las observaciones de NASA POWER confirman que esta secuencia se ajusta a los límites estacionales de precipitación, "
-            "mientras los registros agronómicos de Texas confirman la resistencia a la sequía y la alta eficiencia en el uso del agua."
+    if "water" in p:
+        best_overall = first_crop or "Cotton"
+        reasoning = (
+            f"The multi-agent consensus strongly endorses the top-ranked plan ({soil_rot}). "
+            "NASA POWER observations confirm this sequence fits within seasonal rainfall limits, "
+            "while Texas agronomic records confirm drought resistance and high water-use efficiency."
         )
-    elif "suelo" in p:
-        mejor_overall = first_cultivo or "Soja"
-        razonamiento = (
-            f"El consenso multiagente respalda firmemente el plan mejor puntuado ({suelo_rot}). "
-            "Incluir cultivos de cobertura y leguminosas fijadoras de nitrógeno aumenta directamente la materia orgánica "
-            "y previene la erosión del suelo en las tres temporadas evaluadas."
+    elif "soil" in p:
+        best_overall = first_crop or "Soybean"
+        reasoning = (
+            f"The multi-agent consensus strongly endorses the top-ranked plan ({soil_rot}). "
+            "Incorporating cover crops and nitrogen-fixing legumes directly increases organic matter "
+            "and prevents soil erosion across all three evaluated seasons."
         )
-    elif "ganancia" in p:
-        mejor_overall = mercado_cultivo or first_cultivo or "Algodón"
-        razonamiento = (
-            f"El consenso multiagente valida el plan mejor puntuado ({suelo_rot}) por la estabilidad de los ingresos. "
-            "Los precios oficiales de productos básicos de USDA NASS en Texas proyectan márgenes brutos favorables por acre "
-            "mientras la rotación rompe los ciclos de plagas radiculares para proteger rendimientos futuros."
+    elif "profit" in p:
+        best_overall = market_crop or first_crop or "Cotton"
+        reasoning = (
+            f"The multi-agent consensus validates the top-ranked plan ({soil_rot}) for revenue stability. "
+            "Official USDA NASS Texas commodity prices project favorable gross margins per acre "
+            "while rotation breaks root pest cycles to protect future yields."
         )
     else:
-        mejor_overall = first_cultivo or "Sorgo"
-        razonamiento = (
-            f"El consenso multiagente confirma el plan mejor puntuado ({suelo_rot}) como la estrategia equilibrada óptima, "
-            "armonizando la compatibilidad agroclimática de NASA, la reposición microbiana del suelo y la viabilidad comercial."
+        best_overall = first_crop or "Sorghum"
+        reasoning = (
+            f"The multi-agent consensus confirms the top-ranked plan ({soil_rot}) as the optimal balanced strategy, "
+            "harmonizing NASA agroclimatic compatibility, soil microbial replenishment, and commercial market viability."
         )
 
     return {
-        "mejorCultivoParaSembrar": _formatear_cultivo(clima_cultivo),
-        "mejorCultivoParaVender": _formatear_cultivo(mercado_cultivo),
-        "rotacionRecomendada": suelo_rot,
-        "mejorCultivoGeneral": _formatear_cultivo(mejor_overall),
-        "razonamiento": razonamiento,
-        "confianza": "alto",
-        "cosasAConsiderar": [
-            "Verifica la humedad local de la cama de siembra y la temperatura del subsuelo antes de plantar.",
-            "Confirma los precios contractuales regionales con elevadores de grano o desmotadoras locales.",
+        "bestCropToGrow": _format_crop(climate_crop),
+        "bestCropToSell": _format_crop(market_crop),
+        "recommendedRotation": soil_rot,
+        "bestOverallCrop": _format_crop(best_overall),
+        "reasoning": reasoning,
+        "confidence": "high",
+        "thingsToConsider": [
+            "Verify local seedbed moisture levels and subsoil temperature before planting.",
+            "Confirm regional contract pricing with local grain elevators or cotton gins.",
         ],
-        "faltantes": [],
+        "gaps": [],
     }
 
 
-def judge(analisis: dict, discusion: dict, prioridad: str, mejor_plan: dict | None = None) -> dict:
-    clima_cultivo = next(iter(analisis.get("clima", {}).get("cultivosCandidatos", ["Sorgo"])), "Sorgo")
-    mercado_cultivo = analisis.get("mercado", {}).get("mejorCultivoMercado", "Algodón")
-    mejor_etiqueta = (
-        mejor_plan.get("etiqueta")
-        if mejor_plan and mejor_plan.get("etiqueta")
-        else analisis.get("suelo", {}).get("rotacionRecomendada", "Sorgo → Avena de cobertura → Algodón")
+def judge(analyses: dict, discussion: dict, priority: str, best_plan: dict | None = None) -> dict:
+    climate_crop = next(iter(analyses.get("climate", {}).get("candidateCrops", ["Sorghum"])), "Sorghum")
+    market_crop = analyses.get("market", {}).get("bestMarketCrop", "Cotton")
+    top_label = (
+        best_plan.get("label")
+        if best_plan and best_plan.get("label")
+        else analyses.get("soil", {}).get("recommendedRotation", "Sorghum → Oats cover crop → Cotton")
     )
-    seq = mejor_plan.get("secuencia", []) if mejor_plan else []
-    first_cultivo = seq[0].replace("_", " ").title() if seq else None
+    seq = best_plan.get("sequence", []) if best_plan else []
+    first_crop = seq[0].replace("_", " ").title() if seq else None
 
     payload = {
-        "prioridad_agricultor": prioridad,
-        "plan_mejor_puntuado": mejor_etiqueta,
-        "analisis": analisis,
-        "discusion": discusion,
+        "farmer_priority": priority,
+        "top_scoring_plan": top_label,
+        "analyses": analyses,
+        "discussion": discussion,
     }
     system_prompt = (
-        f"{PROMPT_JUEZ}\n"
-        f"La rotación matemática mejor puntuada del catálogo regional es '{mejor_etiqueta}'. "
-        f"Asigna rotacionRecomendada a '{mejor_etiqueta}' y explica en razonamiento cómo los hallazgos de los especialistas "
-        f"respaldan este plan exacto."
+        f"{JUDGE_PROMPT}\n"
+        f"The top-ranked mathematical rotation from the regional catalog is '{top_label}'. "
+        f"Set recommendedRotation to '{top_label}' and explain in reasoning how the specialists' findings "
+        f"endorse this exact plan."
     )
     try:
         resp = get_client().chat.completions.create(
@@ -130,14 +130,14 @@ def judge(analisis: dict, discusion: dict, prioridad: str, mejor_plan: dict | No
         )
         parsed = parse_llm_json(resp.choices[0].message.content)
         return {
-            "mejorCultivoParaSembrar": _formatear_cultivo(parsed.get("mejorCultivoParaSembrar") or parsed.get("mejor_cultivo_para_sembrar") or clima_cultivo),
-            "mejorCultivoParaVender": _formatear_cultivo(parsed.get("mejorCultivoParaVender") or parsed.get("mejor_cultivo_para_vender") or mercado_cultivo),
-            "rotacionRecomendada": mejor_etiqueta,
-            "mejorCultivoGeneral": _formatear_cultivo(parsed.get("mejorCultivoGeneral") or parsed.get("mejor_cultivo_general") or first_cultivo or "Algodón"),
-            "razonamiento": str(parsed.get("razonamiento", f"El panel multiagente valida {mejor_etiqueta} como la opción más resiliente.")),
-            "confianza": str(parsed.get("confianza", "alto")),
-            "cosasAConsiderar": parsed.get("cosasAConsiderar") or parsed.get("cosas_a_considerar") or [],
-            "faltantes": parsed.get("faltantes") or [],
+            "bestCropToGrow": _format_crop(parsed.get("bestCropToGrow") or parsed.get("best_crop_to_grow") or climate_crop),
+            "bestCropToSell": _format_crop(parsed.get("bestCropToSell") or parsed.get("best_crop_to_sell") or market_crop),
+            "recommendedRotation": top_label,
+            "bestOverallCrop": _format_crop(parsed.get("bestOverallCrop") or parsed.get("best_overall_crop") or first_crop or "Cotton"),
+            "reasoning": str(parsed.get("reasoning", f"The multi-agent panel validates {top_label} as the most resilient choice.")),
+            "confidence": str(parsed.get("confidence", "high")),
+            "thingsToConsider": parsed.get("thingsToConsider") or parsed.get("things_to_consider") or [],
+            "gaps": parsed.get("gaps") or [],
         }
     except Exception:
-        return _judge_respaldo(analisis, prioridad, mejor_plan)
+        return _judge_fallback(analyses, priority, best_plan)

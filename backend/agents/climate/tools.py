@@ -1,4 +1,4 @@
-"""Herramientas de datos del Agente de clima: solo llamadas a API y resúmenes. Sin LLM aquí."""
+"""Climate Agent data tools: only API calls and summaries. No LLM here."""
 from collections import defaultdict
 from datetime import date
 
@@ -26,15 +26,15 @@ def _fetch_power(lat: float, lon: float, start: str, end: str) -> dict:
     return r.json()["properties"]["parameter"]
 
 
-def _medias_mensuales(series: dict) -> dict:
-    resumen = {}
+def _monthly_means(series: dict) -> dict:
+    summary = {}
     for var, daily in series.items():
-        by_mes = defaultdict(list)
+        by_month = defaultdict(list)
         for day, value in daily.items():
             if value != -999:
-                by_mes[day[4:6]].append(value)
-        resumen[var] = {m: round(sum(v) / len(v), 2) for m, v in sorted(by_mes.items())}
-    return resumen
+                by_month[day[4:6]].append(value)
+        summary[var] = {m: round(sum(v) / len(v), 2) for m, v in sorted(by_month.items())}
+    return summary
 
 
 def get_nasa_power(lat: float, lon: float) -> dict:
@@ -46,5 +46,5 @@ def get_nasa_power(lat: float, lon: float) -> dict:
         "period": f"{start}-{end}",
         "units": {"T2M": "°C", "PRECTOTCORR": "mm/day", "RH2M": "%",
                   "ALLSKY_SFC_SW_DWN": "MJ/m²/day", "GWETROOT": "0-1"},
-        "medias_mensuales": _medias_mensuales(series),
+        "monthly_means": _monthly_means(series),
     }

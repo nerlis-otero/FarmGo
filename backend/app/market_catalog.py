@@ -1,58 +1,58 @@
-CULTIVOS = {
-    "maiz": {
-        "precio_file":
+CROPS = {
+    "corn": {
+        "price_file":
         "nass_corn_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_corn_tx_yield.csv"
     },
 
-    "algodon": {
-        "precio_file":
+    "cotton": {
+        "price_file":
         "nass_cotton_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_cotton_tx_yield.csv"
     },
 
-    "sorgo": {
-        "precio_file":
+    "sorghum": {
+        "price_file":
         "nass_sorghum_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_sorghum_tx_yield.csv"
     },
 
-    "soja": {
-        "precio_file":
+    "soybean": {
+        "price_file":
         "nass_soybean_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_soybean_tx_yield.csv"
     },
 
-    "trigo": {
-        "precio_file":
+    "wheat": {
+        "price_file":
         "nass_wheat_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_wheat_tx_yield.csv"
     },
 
-    "mani": {
-        "precio_file":
+    "peanut": {
+        "price_file":
         "nass_peanut_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_peanut_tx_yield.csv"
     },
 
-    # id_cultivo del contrato = "avena_cobertura"; los archivos NASS son de avena (grano)
-    "avena_cobertura": {
-        "precio_file":
+    # crop_id del contrato = "oats_cover"; los archivos NASS son de avena (grano)
+    "oats_cover": {
+        "price_file":
         "nass_oats_tx_price.csv",
 
-        "rendimiento_file":
+        "yield_file":
         "nass_oats_tx_yield.csv"
     }
 }

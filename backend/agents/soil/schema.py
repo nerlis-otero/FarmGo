@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 
-class SalidaSuelo(BaseModel):
-    rotacionRecomendada: str
-    sueloPuntaje: int
-    razones: list[str]
+class SoilOutput(BaseModel):
+    recommendedRotation: str
+    soilScore: int
+    reasons: list[str]

@@ -1,16 +1,16 @@
-import type { IdCultivo } from "@/types/contracts";
+import type { CropId } from "@/types/contracts";
 
-export type CultivoLevel = "bajo" | "medio" | "alto";
+export type CropLevel = "low" | "medium" | "high";
 
-export interface CultivoOption {
-  id_cultivo: IdCultivo;
+export interface CropOption {
+  crop_id: CropId;
   family: string;
-  drought_tolerance: CultivoLevel;
-  agua_mm_temporada_min: number;
-  agua_mm_temporada_max: number;
+  drought_tolerance: CropLevel;
+  water_mm_season_min: number;
+  water_mm_season_max: number;
   fixes_nitrogen: boolean;
-  erosion_protection: CultivoLevel;
-  is_cover_cultivo: boolean;
+  erosion_protection: CropLevel;
+  is_cover_crop: boolean;
   planting_window_tx: string;
-  verificado: boolean;
+  verified: boolean;
 }

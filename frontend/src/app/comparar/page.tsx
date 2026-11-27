@@ -4,54 +4,54 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import BluebyStage from "@/components/BluebyStage";
-import RotacionCard from "@/components/RotationCard";
-import { resumenBlueby } from "@/data/blueby";
-import { analizarEleccionCultivo } from "@/data/cropAnalysis";
+import RotationCard from "@/components/RotationCard";
+import { bluebySummary } from "@/data/blueby";
+import { analyzeCropChoice } from "@/data/cropAnalysis";
 import {
-  NOMBRES_CULTIVOS,
-  PALABRAS_GENERALES,
-  PUNTO_CALIFICACION,
-  parsearPrioridad,
-  etiquetaPrioridad,
-  calificacion,
-  nombreRotacion,
+  CROP_NAMES,
+  OVERALL_WORDS,
+  RATING_DOT,
+  parsePriority,
+  priorityLabel,
+  rating,
+  rotationName,
 } from "@/data/labels";
-import { useCatalogoCultivos } from "@/hooks/useCropCatalog";
-import { useRecomendacion } from "@/hooks/useRecommendation";
-import { IDS_CULTIVOS, type IdCultivo } from "@/types/contracts";
+import { useCropCatalog } from "@/hooks/useCropCatalog";
+import { useRecommendation } from "@/hooks/useRecommendation";
+import { CROP_IDS, type CropId } from "@/types/contracts";
 
 function Comparison() {
   const params = useSearchParams();
-  const finca = params.get("finca") ?? "finca_1";
-  const prioridad = parsearPrioridad(params.get("prioridad"));
-  const tieneCultivos = params.get("tieneCultivos") === "si";
-  const actualCultivos = (params.get("actualCultivos") ?? "")
+  const farm = params.get("farm") ?? "farm_1";
+  const priority = parsePriority(params.get("priority"));
+  const hasCrops = params.get("hasCrops") === "yes";
+  const currentCrops = (params.get("currentCrops") ?? "")
     .split(",")
-    .filter((cultivo): cultivo is IdCultivo => IDS_CULTIVOS.includes(cultivo as IdCultivo));
+    .filter((crop): crop is CropId => CROP_IDS.includes(crop as CropId));
   const latParam = params.get("lat");
   const lonParam = params.get("lon");
   const lat = latParam === null ? null : Number(latParam);
   const lon = lonParam === null ? null : Number(lonParam);
-  const { recomendacion, fuente, loading, error, retry } = useRecomendacion(
-    finca,
-    prioridad,
+  const { recommendation, source, loading, error, retry } = useRecommendation(
+    farm,
+    priority,
     lat,
     lon,
-    actualCultivos,
+    currentCrops,
   );
   const {
-    cultivos: catalogoCultivos,
-    loading: cargandoCultivos,
-    error: errorCatalogoCultivos,
-  } = useCatalogoCultivos();
-  const [equipoTab, setEquipoTab] = useState<"veredicto" | "especialistas" | "debate">("veredicto");
+    crops: cropCatalog,
+    loading: cropsLoading,
+    error: cropCatalogError,
+  } = useCropCatalog();
+  const [teamTab, setTeamTab] = useState<"verdict" | "specialists" | "debate">("verdict");
 
   const queryParams = new URLSearchParams({
-    finca,
-    prioridad,
-    tieneCultivos: tieneCultivos ? "si" : "no",
+    farm,
+    priority,
+    hasCrops: hasCrops ? "yes" : "no",
   });
-  if (actualCultivos.length > 0) queryParams.set("actualCultivos", actualCultivos.join(","));
+  if (currentCrops.length > 0) queryParams.set("currentCrops", currentCrops.join(","));
   if (latParam !== null) queryParams.set("lat", latParam);
   if (lonParam !== null) queryParams.set("lon", lonParam);
   const query = queryParams.toString();
@@ -59,67 +59,67 @@ function Comparison() {
   if (loading) {
     return (
       <p role="status" className="rounded-xl bg-white/90 p-5">
-        Preparando tus planes de cultivos…
+        Preparing your crop plans…
       </p>
     );
   }
-  if (error || !recomendacion) {
+  if (error || !recommendation) {
     return (
       <section role="alert" className="rounded-2xl bg-white/95 p-6 shadow-soft">
-        <h1 className="text-2xl font-bold">No pudimos cargar los planes de cultivos</h1>
+        <h1 className="text-2xl font-bold">We couldn’t load the crop plans</h1>
         <p className="mt-2">{error}</p>
         <button
           type="button"
           onClick={retry}
           className="mt-4 rounded-lg bg-indigo px-5 py-3 font-bold text-white"
         >
-          Intentar de nuevo
+          Try again
         </button>
       </section>
     );
   }
 
-  const mejor = recomendacion.rotaciones.find(
-    (rotacion) => rotacion.id === recomendacion.id_mejor_rotacion,
+  const best = recommendation.rotations.find(
+    (rotation) => rotation.id === recommendation.best_rotation_id,
   );
-  const actualRotacion = recomendacion.rotaciones.find((rotacion) => rotacion.es_actual);
-  const rotacionesSugeridas = recomendacion.rotaciones.filter((rotacion) => !rotacion.es_actual);
-  const sugerenciaCultivo =
-    cargandoCultivos || errorCatalogoCultivos || (tieneCultivos && actualCultivos.length === 0)
+  const currentRotation = recommendation.rotations.find((rotation) => rotation.is_current);
+  const suggestedRotations = recommendation.rotations.filter((rotation) => !rotation.is_current);
+  const cropSuggestion =
+    cropsLoading || cropCatalogError || (hasCrops && currentCrops.length === 0)
       ? null
-      : analizarEleccionCultivo(recomendacion, catalogoCultivos, tieneCultivos, actualCultivos);
-  const mejorGeneral = mejor ? calificacion(mejor.puntajes.total) : null;
-  const mejorTitulo = mejor
-    ? mejor.secuencia.length > 0
-      ? nombreRotacion(mejor.secuencia)
-      : mejor.etiqueta
+      : analyzeCropChoice(recommendation, cropCatalog, hasCrops, currentCrops);
+  const bestOverall = best ? rating(best.scores.total) : null;
+  const bestTitle = best
+    ? best.sequence.length > 0
+      ? rotationName(best.sequence)
+      : best.label
     : null;
-  const etiquetaDatos =
-    fuente === "demostracion-guardado"
-      ? "Respaldo de demostración"
-      : finca === "personalizado"
-        ? "Clima en vivo para tu marcador"
-        : "Datos de finca de ejemplo";
+  const dataChip =
+    source === "saved-demo"
+      ? "Demo fallback"
+      : farm === "custom"
+        ? "Live climate for your pin"
+        : "Sample farm data";
 
-  const formatearTextoCultivo = (val: string | null | undefined) => {
+  const formatCropText = (val: string | null | undefined) => {
     if (!val) return "";
     const clean = val.trim();
     const lower = clean.toLowerCase();
-    if (NOMBRES_CULTIVOS[lower]) return NOMBRES_CULTIVOS[lower];
+    if (CROP_NAMES[lower]) return CROP_NAMES[lower];
     return clean.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   };
 
-  const valorRotacionSugerida =
-    mejorTitulo &&
-    (!recomendacion?.informe_agente?.veredicto?.rotacion_recomendada ||
-      recomendacion.informe_agente.veredicto.rotacion_recomendada.toLowerCase().startsWith("rotación sugerida"))
-      ? mejorTitulo
-      : recomendacion?.informe_agente?.veredicto?.rotacion_recomendada || mejorTitulo;
+  const suggestedRotationValue =
+    bestTitle &&
+    (!recommendation?.agent_report?.verdict?.recommended_rotation ||
+      recommendation.agent_report.verdict.recommended_rotation.toLowerCase().startsWith("suggested rotation"))
+      ? bestTitle
+      : recommendation?.agent_report?.verdict?.recommended_rotation || bestTitle;
 
-  const displayRazonamiento = recomendacion?.informe_agente?.veredicto?.razonamiento
-    ? recomendacion.informe_agente.veredicto.razonamiento.replace(
-        /Rotacion sugerida \d+/gi,
-        mejorTitulo || "rotación recomendada",
+  const displayReasoning = recommendation?.agent_report?.verdict?.reasoning
+    ? recommendation.agent_report.verdict.reasoning.replace(
+        /Suggested rotation \d+/gi,
+        bestTitle || "recommended rotation",
       )
     : "";
 
@@ -127,179 +127,179 @@ function Comparison() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/" className="w-fit font-bold text-indigo underline underline-offset-4">
-          ← Cambiar finca u objetivo
+          ← Change farm or goal
         </Link>
         <span className="rounded-full bg-mist px-3 py-1 text-sm font-semibold text-navy/75">
-          {etiquetaDatos}
+          {dataChip}
         </span>
       </div>
 
-      <BluebyStage text={resumenBlueby(recomendacion)} compact />
+      <BluebyStage text={bluebySummary(recommendation)} compact />
 
-      {mejor && mejorTitulo && mejorGeneral && (
+      {best && bestTitle && bestOverall && (
         <section className="rounded-2xl border-2 border-fern/50 bg-foam p-4 shadow-soft sm:p-5">
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-fern">
-            Mejor plan · {etiquetaPrioridad(prioridad)}
+            Best plan · {priorityLabel(priority)}
           </p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{mejorTitulo}</h1>
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{bestTitle}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-2 font-bold">
-            <span className={`h-3 w-3 rounded-full ${PUNTO_CALIFICACION[mejorGeneral]}`} aria-hidden="true" />
-            {PALABRAS_GENERALES[mejorGeneral]}
-            <span className="font-semibold text-navy/55">· {mejor.puntajes.total}/100</span>
+            <span className={`h-3 w-3 rounded-full ${RATING_DOT[bestOverall]}`} aria-hidden="true" />
+            {OVERALL_WORDS[bestOverall]}
+            <span className="font-semibold text-navy/55">· {best.scores.total}/100</span>
           </p>
-          {sugerenciaCultivo?.cultivo && (
+          {cropSuggestion?.crop && (
             <p className="mt-3 rounded-xl bg-white/85 px-3 py-2 font-semibold">
-              {tieneCultivos ? "Cultivo para añadir: " : "Empezar con: "}
-              <span className="text-fern">{NOMBRES_CULTIVOS[sugerenciaCultivo.cultivo.id_cultivo]}</span>
+              {hasCrops ? "Crop to add: " : "Start with: "}
+              <span className="text-fern">{CROP_NAMES[cropSuggestion.crop.crop_id]}</span>
             </p>
           )}
           <Link
-            href={`/rotacion/${mejor.id}?${query}`}
+            href={`/rotacion/${best.id}?${query}`}
             className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-indigo px-5 py-2.5 font-bold text-white hover:bg-navy"
           >
-            Ver mejor plan
+            Open best plan
           </Link>
         </section>
       )}
 
-      {sugerenciaCultivo?.cultivo && (
+      {cropSuggestion?.crop && (
         <ul className="flex flex-wrap gap-2 text-sm">
           <li className="rounded-full bg-white/90 px-3 py-1 font-medium shadow-sm">
-            {sugerenciaCultivo.cultivo.drought_tolerance[0].toUpperCase() +
-              sugerenciaCultivo.cultivo.drought_tolerance.slice(1)}{" "}
-            tolerancia a la sequia
+            {cropSuggestion.crop.drought_tolerance[0].toUpperCase() +
+              cropSuggestion.crop.drought_tolerance.slice(1)}{" "}
+            drought tolerance
           </li>
           <li className="rounded-full bg-white/90 px-3 py-1 font-medium shadow-sm">
-            {sugerenciaCultivo.cultivo.agua_mm_temporada_min}–{sugerenciaCultivo.cultivo.agua_mm_temporada_max} mm
-            agua
+            {cropSuggestion.crop.water_mm_season_min}–{cropSuggestion.crop.water_mm_season_max} mm
+            water
           </li>
-          {sugerenciaCultivo.cultivo.fixes_nitrogen && (
+          {cropSuggestion.crop.fixes_nitrogen && (
             <li className="rounded-full bg-white/90 px-3 py-1 font-medium shadow-sm">
-              Fija nitrogeno
+              Fixes nitrogen
             </li>
           )}
-          {sugerenciaCultivo.cultivo.is_cover_cultivo && (
+          {cropSuggestion.crop.is_cover_crop && (
             <li className="rounded-full bg-white/90 px-3 py-1 font-medium shadow-sm">
-              Cultivo de cobertura
+              Cover crop
             </li>
           )}
         </ul>
       )}
 
-      {!cargandoCultivos && !sugerenciaCultivo?.cultivo && (errorCatalogoCultivos || sugerenciaCultivo) && (
+      {!cropsLoading && !cropSuggestion?.crop && (cropCatalogError || cropSuggestion) && (
         <p className="rounded-xl bg-white/90 px-4 py-3 text-sm text-navy/80">
-          {errorCatalogoCultivos
-            ? `Consejo sobre cultivos no disponible: ${errorCatalogoCultivos}`
-            : sugerenciaCultivo?.razon === "no-different-family-option"
-              ? "No se encontró otra familia de cultivos en los planes de ejemplo."
-              : "Ya siembras todos los cultivos de estos ejemplos."}
+          {cropCatalogError
+            ? `Crop tip unavailable: ${cropCatalogError}`
+            : cropSuggestion?.reason === "no-different-family-option"
+              ? "No different crop family found in the example plans."
+              : "You already grow every crop in these examples."}
         </p>
       )}
 
-      {actualRotacion && (
+      {currentRotation && (
         <section className="rounded-xl border border-navy/10 bg-white/90 px-4 py-3">
-          <p className="text-sm font-bold uppercase tracking-[0.12em] text-navy/55">Tus cultivos</p>
+          <p className="text-sm font-bold uppercase tracking-[0.12em] text-navy/55">Your crops</p>
           <p className="mt-1 font-bold">
-            {actualRotacion.secuencia.length > 0
-              ? nombreRotacion(actualRotacion.secuencia)
-              : actualRotacion.etiqueta}
+            {currentRotation.sequence.length > 0
+              ? rotationName(currentRotation.sequence)
+              : currentRotation.label}
           </p>
           <p className="mt-1 text-sm text-navy/65">
-            Linea base para comparar — no es un plan sugerido.
+            Baseline for comparison — not a suggested plan.
           </p>
         </section>
       )}
 
       <section>
-        <h2 className="text-xl font-bold sm:text-2xl">Planes sugeridos</h2>
+        <h2 className="text-xl font-bold sm:text-2xl">Suggested plans</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {rotacionesSugeridas.map((rotacion) => (
-            <RotacionCard
-              key={rotacion.id}
-              rotacion={rotacion}
-              esMejor={rotacion.id === recomendacion.id_mejor_rotacion}
-              href={`/rotacion/${rotacion.id}?${query}`}
+          {suggestedRotations.map((rotation) => (
+            <RotationCard
+              key={rotation.id}
+              rotation={rotation}
+              isBest={rotation.id === recommendation.best_rotation_id}
+              href={`/rotacion/${rotation.id}?${query}`}
             />
           ))}
         </div>
       </section>
 
-      {recomendacion.informe_agente && (
+      {recommendation.agent_report && (
         <section
-          aria-labelledby="agente-verdict-heading"
+          aria-labelledby="agent-verdict-heading"
           className="rounded-2xl border-2 border-fern/40 bg-foam p-5 shadow-soft sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-bold uppercase tracking-[0.14em] text-fern">
-              Veredicto del equipo agricola · {recomendacion.informe_agente.veredicto.confianza} confianza
+              Farm team verdict · {recommendation.agent_report.verdict.confidence} confidence
             </p>
             <span className="rounded-full bg-white/90 px-3 py-0.5 text-xs font-bold text-fern shadow-xs">
-              IA multiagente
+              Multi-Agent AI
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="agente-verdict-heading" className="mt-1 text-2xl font-bold">
-              Lo que recomiendan los especialistas
+            <h2 id="agent-verdict-heading" className="mt-1 text-2xl font-bold">
+              What the specialists recommend
             </h2>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { id: "veredicto", etiqueta: "Veredicto del equipo" },
-                { id: "especialistas", etiqueta: "Evidencia de especialistas (NASA y USDA)" },
-                { id: "debate", etiqueta: "Debate multiagente" },
+                { id: "verdict", label: "Team Verdict" },
+                { id: "specialists", label: "Specialist Evidence (NASA & USDA)" },
+                { id: "debate", label: "Multi-Agent Debate" },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setEquipoTab(tab.id as typeof equipoTab)}
+                  onClick={() => setTeamTab(tab.id as typeof teamTab)}
                   className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                    equipoTab === tab.id
+                    teamTab === tab.id
                       ? "bg-indigo text-white shadow-xs"
                       : "bg-white/80 text-navy/70 hover:bg-white hover:text-navy"
                   }`}
                 >
-                  {tab.etiqueta}
+                  {tab.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {equipoTab === "veredicto" && (
+          {teamTab === "verdict" && (
             <div className="mt-3 space-y-4">
-              <p className="text-navy/85">{displayRazonamiento}</p>
+              <p className="text-navy/85">{displayReasoning}</p>
 
               <dl className="grid gap-2.5 sm:grid-cols-2">
                 {[
-                  ["Mejor para sembrar", formatearTextoCultivo(recomendacion.informe_agente.veredicto.mejor_cultivo_para_sembrar)],
-                  ["Mejor para vender", formatearTextoCultivo(recomendacion.informe_agente.veredicto.mejor_cultivo_para_vender)],
-                  ["Rotación sugerida", valorRotacionSugerida],
-                  ["Mejor en general", formatearTextoCultivo(recomendacion.informe_agente.veredicto.mejor_cultivo_general)],
+                  ["Best to grow", formatCropText(recommendation.agent_report.verdict.best_crop_to_grow)],
+                  ["Best to sell", formatCropText(recommendation.agent_report.verdict.best_crop_to_sell)],
+                  ["Suggested rotation", suggestedRotationValue],
+                  ["Best overall", formatCropText(recommendation.agent_report.verdict.best_overall_crop)],
                 ].map(
-                  ([etiqueta, value]) =>
+                  ([label, value]) =>
                     value && (
-                      <div key={etiqueta} className="rounded-xl bg-white/90 p-3 shadow-xs">
-                        <dt className="text-xs font-bold uppercase tracking-wider text-navy/60">{etiqueta}</dt>
+                      <div key={label} className="rounded-xl bg-white/90 p-3 shadow-xs">
+                        <dt className="text-xs font-bold uppercase tracking-wider text-navy/60">{label}</dt>
                         <dd className="mt-0.5 font-bold text-navy">{value}</dd>
                       </div>
                     ),
                 )}
               </dl>
 
-              {recomendacion.informe_agente.veredicto.cosas_a_considerar.length > 0 && (
+              {recommendation.agent_report.verdict.things_to_consider.length > 0 && (
                 <div className="rounded-xl border border-straw/80 bg-white/80 p-3.5">
-                  <h3 className="font-bold text-sm text-navy">Cosas que revisar antes de sembrar</h3>
+                  <h3 className="font-bold text-sm text-navy">Things to check before planting</h3>
                   <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-navy/80">
-                    {recomendacion.informe_agente.veredicto.cosas_a_considerar.map((item) => (
+                    {recommendation.agent_report.verdict.things_to_consider.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {recomendacion.informe_agente.veredicto.faltantes.length > 0 && (
+              {recommendation.agent_report.verdict.gaps.length > 0 && (
                 <div className="mt-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-navy/60">Informacion faltante</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-navy/60">Missing information</h3>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-navy/70">
-                    {recomendacion.informe_agente.veredicto.faltantes.map((item) => (
+                    {recommendation.agent_report.verdict.gaps.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
@@ -308,31 +308,31 @@ function Comparison() {
             </div>
           )}
 
-          {equipoTab === "especialistas" && (
+          {teamTab === "specialists" && (
             <div className="mt-4 grid gap-3 md:grid-cols-3">
               {(
                 [
-                  ["Especialista en clima", recomendacion.informe_agente.clima],
-                  ["Especialista en suelo y rotación", recomendacion.informe_agente.suelo],
-                  ["Especialista en mercado", recomendacion.informe_agente.mercado],
+                  ["Climate Specialist", recommendation.agent_report.climate],
+                  ["Soil & Rotation Specialist", recommendation.agent_report.soil],
+                  ["Market Specialist", recommendation.agent_report.market],
                 ] as const
-              ).map(([name, agente]) => (
+              ).map(([name, agent]) => (
                 <article key={name} className="flex flex-col rounded-xl border border-navy/10 bg-white/90 p-4 shadow-xs">
                   <h3 className="font-bold text-navy">{name}</h3>
-                  {agente.status === "no_disponible" ? (
-                    <p className="mt-2 text-sm text-low">{agente.error}</p>
+                  {agent.status === "unavailable" ? (
+                    <p className="mt-2 text-sm text-low">{agent.error}</p>
                   ) : (
                     <>
-                      {agente.puntaje !== null && (
-                        <p className="mt-1 text-sm font-semibold text-fern">Puntaje: {agente.puntaje} / 100</p>
+                      {agent.score !== null && (
+                        <p className="mt-1 text-sm font-semibold text-fern">Score: {agent.score} / 100</p>
                       )}
-                      {agente.recomendacion && (
-                        <p className="mt-2 text-sm font-medium text-navy">{agente.recomendacion}</p>
+                      {agent.recommendation && (
+                        <p className="mt-2 text-sm font-medium text-navy">{agent.recommendation}</p>
                       )}
-                      {agente.razones.length > 0 && (
+                      {agent.reasons.length > 0 && (
                         <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-navy/75">
-                          {agente.razones.map((razon) => (
-                            <li key={razon}>{razon}</li>
+                          {agent.reasons.map((reason) => (
+                            <li key={reason}>{reason}</li>
                           ))}
                         </ul>
                       )}
@@ -343,24 +343,24 @@ function Comparison() {
             </div>
           )}
 
-          {equipoTab === "debate" && (
+          {teamTab === "debate" && (
             <div className="mt-4 rounded-xl border border-navy/10 bg-white/80 p-4">
-              <h3 className="font-bold text-navy text-sm uppercase tracking-wide">Discusion multiagente</h3>
+              <h3 className="font-bold text-navy text-sm uppercase tracking-wide">Multi-Agent Discussion</h3>
               <ul className="mt-2 space-y-2 text-sm">
-                {Object.entries(recomendacion.informe_agente.discusion).map(([name, agente]) => (
+                {Object.entries(recommendation.agent_report.discussion).map(([name, agent]) => (
                   <li key={name}>
                     <strong className="capitalize text-navy">{name}:</strong>{" "}
                     <span className="text-navy/85">
-                      {agente.error ?? agente.position ?? "No hay un resumen de la discusión disponible."}
+                      {agent.error ?? agent.position ?? "No discussion summary is available."}
                     </span>
-                    {agente.agreements.length > 0 && (
+                    {agent.agreements.length > 0 && (
                       <span className="block text-xs text-navy/70 mt-0.5">
-                        • Puntos compartidos: {agente.agreements.join("; ")}
+                        • Shared points: {agent.agreements.join("; ")}
                       </span>
                     )}
-                    {agente.disagreements.length > 0 && (
+                    {agent.disagreements.length > 0 && (
                       <span className="block text-xs text-navy/70 mt-0.5">
-                        • Puntos de discrepancia: {agente.disagreements.join("; ")}
+                        • Points of difference: {agent.disagreements.join("; ")}
                       </span>
                     )}
                   </li>
@@ -371,50 +371,50 @@ function Comparison() {
         </section>
       )}
 
-      {fuente === "demostracion-guardado" && (
+      {source === "saved-demo" && (
         <div className="rounded-xl border border-straw/80 bg-straw/40 px-4 py-3 text-sm">
-          <p className="font-bold">El servicio de recomendaciones en vivo estaba desconectado</p>
+          <p className="font-bold">Live recommendation service was offline</p>
           <p className="mt-1 text-navy/80">
-            Se muestran ejemplos guardados de Lubbock. Inicia el backend en el puerto 8000 y vuelve a cargar para obtener
-            planes segun la ubicacion.
+            Showing saved Lubbock examples instead. Start the backend on port 8000 and reload to get
+            location-based plans.
           </p>
           <button
             type="button"
             onClick={retry}
             className="mt-2 font-bold text-indigo underline underline-offset-2"
           >
-            Reintentar resultados en vivo
+            Retry live results
           </button>
         </div>
       )}
 
       <details className="panel rounded-2xl border border-navy/10 bg-mist/80">
         <summary className="flex items-center justify-between gap-3 px-4 py-3 font-bold sm:px-5">
-          <span>Sobre los datos</span>
-          <span className="text-sm font-semibold text-navy/55">Ver detalles</span>
+          <span>About the data</span>
+          <span className="text-sm font-semibold text-navy/55">Show details</span>
         </summary>
         <div className="border-t border-navy/10 px-4 py-4 text-sm text-navy/80 sm:px-5">
           <p>
-            {fuente === "demostracion-guardado"
-              ? "Estos son puntajes de demostración guardados, no resultados de tu parcela marcada."
-              : finca === "personalizado"
-                ? "El clima usa NASA POWER para tu marcador. Las puntuaciones de suelo y mercado son estimaciones regionales, no mediciones de campo."
-                : "Las puntuaciones usan datos de finca de ejemplo para este caso."}
+            {source === "saved-demo"
+              ? "These are saved demo scores, not results for your marked field."
+              : farm === "custom"
+                ? "Climate uses NASA POWER for your pin. Soil and market scores are regional estimates, not field measurements."
+                : "Scores use sample farm data for this example."}
           </p>
-          {recomendacion.notas_datos.length > 0 && (
+          {recommendation.data_notes.length > 0 && (
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              {recomendacion.notas_datos
+              {recommendation.data_notes
                 .filter(
-                  (nota) =>
-                    !nota.includes("la API de recomendación no está disponible") &&
-                    !nota.includes("Estos ejemplos guardados son de Lubbock"),
+                  (note) =>
+                    !note.includes("recommendation API is unavailable") &&
+                    !note.includes("Saved Lubbock example results are shown"),
                 )
-                .map((nota) => (
-                  <li key={nota}>{nota}</li>
+                .map((note) => (
+                  <li key={note}>{note}</li>
                 ))}
             </ul>
           )}
-          <p className="mt-2">{recomendacion.disclaimer}</p>
+          <p className="mt-2">{recommendation.disclaimer}</p>
         </div>
       </details>
     </div>
@@ -423,7 +423,7 @@ function Comparison() {
 
 export default function ComparePage() {
   return (
-    <Suspense fallback={<p role="status">Cargando tus planes…</p>}>
+    <Suspense fallback={<p role="status">Loading your plans…</p>}>
       <Comparison />
     </Suspense>
   );

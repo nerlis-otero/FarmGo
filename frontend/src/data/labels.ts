@@ -1,64 +1,64 @@
-import type { IdCultivo, Prioridad } from "@/types/recommendation";
+import type { CropId, Priority } from "@/types/recommendation";
 
-export const NOMBRES_CULTIVOS: Record<string, string> = {
-  maiz: "Maíz",
-  algodon: "Algodón",
-  sorgo: "Sorgo",
-  soja: "Soya",
-  trigo: "Trigo",
-  mani: "Maní",
-  avena_cobertura: "Avena de cobertura",
-  pasto_forraje: "Pasto forrajero",
+export const CROP_NAMES: Record<string, string> = {
+  corn: "Corn",
+  cotton: "Cotton",
+  sorghum: "Sorghum",
+  soybean: "Soybeans",
+  wheat: "Wheat",
+  peanut: "Peanuts",
+  oats_cover: "Cover crop oats",
+  forage_grass: "Forage grass",
 };
 
-export function nombreRotacion(cultivos: IdCultivo[]): string {
-  return cultivos.map((c) => NOMBRES_CULTIVOS[c] ?? c).join(" → ");
+export function rotationName(crops: CropId[]): string {
+  return crops.map((c) => CROP_NAMES[c] ?? c).join(" → ");
 }
 
-export const PRIORIDADES: { id: Prioridad; etiqueta: string; hint: string }[] = [
-  { id: "Ahorro de agua", etiqueta: "Ahorrar agua", hint: "Prioriza cultivos que toleren la sequía" },
-  { id: "Ganancia", etiqueta: "Mejorar los ingresos de la finca", hint: "Da más peso al potencial de mercado" },
-  { id: "Salud del suelo", etiqueta: "Proteger el suelo", hint: "Prioriza la salud del suelo y la cobertura vegetal" },
-  { id: "Equilibrado", etiqueta: "Equilibrar prioridades", hint: "Considera agua, suelo y mercado" },
+export const PRIORITIES: { id: Priority; label: string; hint: string }[] = [
+  { id: "Water Saving", label: "Save water", hint: "Favor crops that handle dry conditions" },
+  { id: "Profit", label: "Improve farm income", hint: "Give market potential more weight" },
+  { id: "Soil Health", label: "Protect the soil", hint: "Favor soil health and ground cover" },
+  { id: "Balanced", label: "Balance priorities", hint: "Consider water, soil, and market" },
 ];
 
-export function etiquetaPrioridad(id: Prioridad): string {
-  return PRIORIDADES.find((p) => p.id === id)?.etiqueta ?? id;
+export function priorityLabel(id: Priority): string {
+  return PRIORITIES.find((p) => p.id === id)?.label ?? id;
 }
 
-export function parsearPrioridad(value: string | null): Prioridad {
-  const legacyValues: Record<string, Prioridad> = {
-    ganancia: "Ganancia",
-    agua_ahorro: "Ahorro de agua",
-    suelo_salud: "Salud del suelo",
-    equilibrado: "Equilibrado",
+export function parsePriority(value: string | null): Priority {
+  const legacyValues: Record<string, Priority> = {
+    profit: "Profit",
+    water_saving: "Water Saving",
+    soil_health: "Soil Health",
+    balanced: "Balanced",
   };
-  return PRIORIDADES.find((item) => item.id === value)?.id ?? legacyValues[value ?? ""] ?? "Equilibrado";
+  return PRIORITIES.find((item) => item.id === value)?.id ?? legacyValues[value ?? ""] ?? "Balanced";
 }
 
-// Muestra los puntajes como palabras y colores en lugar de solo numeros.
-export type Rating = "bueno" | "regular" | "bajo";
+// Show scores as words and colors instead of numbers alone.
+export type Rating = "good" | "ok" | "low";
 
-export function calificacion(puntaje: number): Rating {
-  if (puntaje >= 75) return "bueno";
-  if (puntaje >= 55) return "regular";
-  return "bajo";
+export function rating(score: number): Rating {
+  if (score >= 75) return "good";
+  if (score >= 55) return "ok";
+  return "low";
 }
 
-export const PALABRAS_CALIFICACION: Record<Rating, string> = {
-  bueno: "Strong",
-  regular: "Fair",
-  bajo: "Bajo",
+export const RATING_WORDS: Record<Rating, string> = {
+  good: "Strong",
+  ok: "Fair",
+  low: "Low",
 };
 
-export const PALABRAS_GENERALES: Record<Rating, string> = {
-  bueno: "Muy adecuado",
-  regular: "Adecuado",
-  bajo: "Menos adecuado",
+export const OVERALL_WORDS: Record<Rating, string> = {
+  good: "Strong fit",
+  ok: "Fair fit",
+  low: "Lower fit",
 };
 
-export const PUNTO_CALIFICACION: Record<Rating, string> = {
-  bueno: "bg-fern",
-  regular: "bg-ok",
-  bajo: "bg-low",
+export const RATING_DOT: Record<Rating, string> = {
+  good: "bg-fern",
+  ok: "bg-ok",
+  low: "bg-low",
 };

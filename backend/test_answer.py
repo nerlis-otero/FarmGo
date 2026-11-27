@@ -4,8 +4,8 @@ import traceback
 from chatbot import answer, ChatRequest
 
 CASES = [
-    ("¿Cuánta lluvia recibe mi finca por mes?", 31.5, -100.4),
-    ("¿Cómo han cambiado los precios del sorgo en Texas?", None, None),
+    ("How much rain does my farm get per month?", 31.5, -100.4),
+    ("How have sorghum prices changed in Texas?", None, None),
 ]
 
 

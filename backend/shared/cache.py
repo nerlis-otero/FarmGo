@@ -7,6 +7,6 @@ def cached_json(key: str, fetch_fn):
     path = CACHE_DIR / f"{key}.json"
     if path.exists():
         return json.loads(path.read_text())
-    datos = fetch_fn()
-    path.write_text(json.dumps(datos))
-    return datos
+    data = fetch_fn()
+    path.write_text(json.dumps(data))
+    return data

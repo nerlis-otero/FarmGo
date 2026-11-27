@@ -1,37 +1,37 @@
 {
   "$defs": {
-    "IdCultivo": {
+    "CropId": {
       "enum": [
-        "maiz",
-        "algodon",
-        "sorgo",
-        "soja",
-        "trigo",
-        "mani",
-        "avena_cobertura",
-        "pasto_forraje"
+        "corn",
+        "cotton",
+        "sorghum",
+        "soybean",
+        "wheat",
+        "peanut",
+        "oats_cover",
+        "forage_grass"
       ],
-      "title": "IdCultivo",
+      "title": "CropId",
       "type": "string"
     },
-    "PuntajesDimension": {
+    "DimensionScores": {
       "properties": {
-        "clima": {
+        "climate": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Clima",
+          "title": "Climate",
           "type": "number"
         },
-        "suelo": {
+        "soil": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Suelo",
+          "title": "Soil",
           "type": "number"
         },
-        "mercado": {
+        "market": {
           "maximum": 100,
           "minimum": 0,
-          "title": "Mercado",
+          "title": "Market",
           "type": "number"
         },
         "total": {
@@ -42,62 +42,62 @@
         }
       },
       "required": [
-        "clima",
-        "suelo",
-        "mercado",
+        "climate",
+        "soil",
+        "market",
         "total"
       ],
-      "title": "PuntajesDimension",
+      "title": "DimensionScores",
       "type": "object"
     }
   },
   "description": "Salida del motor de puntuación. El modelo de lenguaje NO calcula esto.",
   "properties": {
     "id": {
-      "title": "Identificador",
+      "title": "Id",
       "type": "string"
     },
-    "etiqueta": {
-      "title": "Etiqueta",
+    "label": {
+      "title": "Label",
       "type": "string"
     },
-    "secuencia": {
+    "sequence": {
       "items": {
         "$ref": "#/$defs/CropId"
       },
       "minItems": 1,
-      "title": "Secuencia",
+      "title": "Sequence",
       "type": "array"
     },
-    "es_actual": {
-      "title": "Es actual",
+    "is_current": {
+      "title": "Is Current",
       "type": "boolean"
     },
-    "puntajes": {
+    "scores": {
       "$ref": "#/$defs/DimensionScores"
     },
-    "reglas_aplicadas": {
+    "rules_applied": {
       "items": {
         "type": "string"
       },
-      "title": "Reglas aplicadas",
+      "title": "Rules Applied",
       "type": "array"
     },
-    "hechos": {
+    "facts": {
       "items": {
         "type": "string"
       },
-      "title": "Hechos",
+      "title": "Facts",
       "type": "array"
     }
   },
   "required": [
     "id",
-    "etiqueta",
-    "secuencia",
-    "es_actual",
-    "puntajes"
+    "label",
+    "sequence",
+    "is_current",
+    "scores"
   ],
-  "title": "RotacionPuntuada",
+  "title": "ScoredRotation",
   "type": "object"
 }

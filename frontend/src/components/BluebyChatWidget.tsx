@@ -10,10 +10,10 @@ interface Message {
 }
 
 const QUICK_QUESTIONS = [
-  "¿Por qué añadir un cultivo de cobertura?",
-  "¿Cómo ayuda la rotación a ahorrar agua?",
-  "Háblame de los precios del maní en Texas",
-  "¿Cómo afecta el pH del suelo a mis cultivos?",
+  "Why add a cover crop?",
+  "How does rotation help save water?",
+  "Tell me about Texas peanut prices",
+  "How does soil pH affect my crops?",
 ];
 
 export default function BluebyChatWidget() {
@@ -23,7 +23,7 @@ export default function BluebyChatWidget() {
     {
       role: "assistant",
       content:
-        "Hola! Soy Blueby, tu companero de IA para la agricultura. Preguntame sobre rotaciones de cultivos, datos climaticos de NASA, humedad del suelo o mercados agricolas de Texas.",
+        "Hi! I’m Blueby, your AI farming companion. Ask me anything about crop rotations, NASA weather data, soil moisture, or Texas commodity markets.",
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -32,7 +32,7 @@ export default function BluebyChatWidget() {
 
   const latParam = searchParams.get("lat");
   const lonParam = searchParams.get("lon");
-  const prioridadParam = searchParams.get("prioridad");
+  const priorityParam = searchParams.get("priority");
 
   const lat = latParam ? Number(latParam) : null;
   const lon = lonParam ? Number(lonParam) : null;
@@ -48,8 +48,8 @@ export default function BluebyChatWidget() {
     if (!text || loading) return;
 
     const userMsg: Message = { role: "user", content: text };
-    const newHistorial = [...messages, userMsg];
-    setMessages(newHistorial);
+    const newHistory = [...messages, userMsg];
+    setMessages(newHistory);
     setInput("");
     setLoading(true);
 
@@ -59,23 +59,23 @@ export default function BluebyChatWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          historial: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+          history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
           lat: lat && Number.isFinite(lat) ? lat : undefined,
           lon: lon && Number.isFinite(lon) ? lon : undefined,
-          prioridad: prioridadParam?.toLowerCase().replace(" ", "_"),
+          priority: priorityParam?.toLowerCase().replace(" ", "_"),
         }),
       });
 
       if (!res.ok) {
-        throw new Error("Servicio de chat no disponible");
+        throw new Error("Chat service unavailable");
       }
 
-      const datos = await res.json();
+      const data = await res.json();
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: datos.reply || "No pude completar esa respuesta. Inténtalo de nuevo.",
+          content: data.reply || "I couldn’t complete that answer. Please try again.",
         },
       ]);
     } catch {
@@ -84,7 +84,7 @@ export default function BluebyChatWidget() {
         {
           role: "assistant",
           content:
-            "No pude conectar con el servicio de asesoría en este momento. Comprueba tu conexión o inténtalo de nuevo en unos instantes.",
+            "I couldn't reach the advisory service right now. Please confirm your connection or try again shortly.",
         },
       ]);
     } finally {
@@ -97,7 +97,7 @@ export default function BluebyChatWidget() {
       {/* Ventana de chat desplegable */}
       {isOpen && (
         <section
-          aria-label="Chat con Blueby"
+          aria-label="Chat with Blueby"
           className="mb-3 flex h-[520px] w-[92vw] max-w-[390px] flex-col overflow-hidden rounded-2xl border-2 border-fern/30 bg-white shadow-2xl transition-all"
         >
           {/* Cabecera */}
@@ -127,7 +127,7 @@ export default function BluebyChatWidget() {
               aria-label="Close chat"
               className="rounded-lg p-1.5 text-navy/60 hover:bg-white hover:text-navy"
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="actualColor">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -222,7 +222,7 @@ export default function BluebyChatWidget() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Pregúntale a Blueby sobre tu finca…"
+                placeholder="Ask Blueby a farm question…"
                 disabled={loading}
                 className="flex-1 rounded-xl border border-navy/20 bg-page/60 px-3 py-2 text-sm text-navy outline-none transition focus:border-indigo focus:bg-white"
               />
@@ -232,7 +232,7 @@ export default function BluebyChatWidget() {
                 aria-label="Send message"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="actualColor">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 12h14m-7-7l7 7-7 7" />
                 </svg>
               </button>
@@ -247,7 +247,7 @@ export default function BluebyChatWidget() {
         onClick={() => setIsOpen((prev) => !prev)}
         className="group flex items-center gap-2.5 rounded-full border-2 border-white/90 bg-indigo py-2 pl-2.5 pr-4 text-white shadow-lg transition-transform hover:scale-105 hover:bg-navy focus:outline-none"
         aria-expanded={isOpen}
-        aria-label={isOpen ? "Cerrar chat con Blueby" : "Abrir chat con Blueby"}
+        aria-label={isOpen ? "Close chat with Blueby" : "Open chat with Blueby"}
       >
         <div className="relative h-9 w-9 overflow-hidden rounded-full border border-white/40 bg-white p-0.5 shadow-xs">
           <Image

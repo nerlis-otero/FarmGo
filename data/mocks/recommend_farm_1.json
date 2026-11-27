@@ -1,50 +1,50 @@
 {
-  "id_finca": "finca_1",
-  "prioridad": "Ahorro de agua",
-  "id_mejor_rotacion": "rot_01",
-  "rotaciones": [
+  "farm_id": "farm_1",
+  "priority": "Water Saving",
+  "best_rotation_id": "rot_01",
+  "rotations": [
     {
-      "id": "actual",
-      "etiqueta": "Rotación actual de ejemplo (de CropScape)",
-      "secuencia": ["algodon", "algodon", "algodon"],
-      "es_actual": true,
-      "puntajes": { "clima": 62, "suelo": 48, "mercado": 80, "total": 61.9 },
-      "porque": "Mantiene un cultivo con altas necesidades de agua y no incluye cobertura vegetal entre temporadas de cultivo.",
-      "evidencia": ["Meses secos por año: 5", "NDVI bajo en otoño (campo desnudo)"],
-      "beneficios": ["Fuente de ingresos familiar para el agricultor"],
-      "faltantes": ["Se desconoce el sistema de riego de la finca"],
-      "riesgos": ["Consulta este plan con un especialista local de extensión agrícola"]
+      "id": "current",
+      "label": "Example current rotation (from CropScape)",
+      "sequence": ["cotton", "cotton", "cotton"],
+      "is_current": true,
+      "scores": { "climate": 62, "soil": 48, "market": 80, "total": 61.9 },
+      "why": "Keeps a crop with high water needs and does not include ground cover between growing seasons.",
+      "evidence": ["Dry months per year: 5", "Low fall NDVI (bare field)"],
+      "benefits": ["Familiar income source for the farmer"],
+      "gaps": ["The farm's irrigation system is unknown"],
+      "risks": ["Check this plan with a local agricultural extension specialist"]
     },
     {
       "id": "rot_01",
-      "etiqueta": "Rotación sugerida A",
-      "secuencia": ["sorgo", "soja", "avena_cobertura"],
-      "es_actual": false,
-      "puntajes": { "clima": 88, "suelo": 85, "mercado": 70, "total": 84.7 },
-      "porque": "Incluye sorgo tolerante a la sequía, una leguminosa fijadora de nitrógeno y un cultivo de cobertura para el suelo desnudo entre temporadas de cultivo.",
-      "evidencia": ["La humedad modelada del suelo es baja en verano", "La pendiente puede tener riesgo de erosión"],
-      "beneficios": ["Podría usar menos agua", "Podría aportar materia orgánica"],
-      "faltantes": ["No hay precios de soja a nivel de condado"],
-      "riesgos": ["Consulta las fechas de siembra con un especialista local"]
+      "label": "Suggested rotation A",
+      "sequence": ["sorghum", "soybean", "oats_cover"],
+      "is_current": false,
+      "scores": { "climate": 88, "soil": 85, "market": 70, "total": 84.7 },
+      "why": "Includes drought-tolerant sorghum, a nitrogen-fixing legume, and a cover crop for bare soil between growing seasons.",
+      "evidence": ["Modeled soil moisture is low in summer", "The slope may have erosion risk"],
+      "benefits": ["May use less water", "May add organic matter"],
+      "gaps": ["County-level soybean prices are not available"],
+      "risks": ["Check planting dates with a local specialist"]
     },
     {
       "id": "rot_02",
-      "etiqueta": "Rotación sugerida B",
-      "secuencia": ["trigo", "mani", "pasto_forraje"],
-      "es_actual": false,
-      "puntajes": { "clima": 80, "suelo": 78, "mercado": 75, "total": 78.9 },
-      "porque": "Equilibra el potencial de ingresos y la salud del suelo, con el forraje como una posible fuente adicional de ingresos.",
-      "evidencia": ["Rendimientos históricos de USDA NASS"],
-      "beneficios": ["El forraje puede proporcionar ingresos adicionales"],
-      "faltantes": ["No se incluyen los costos de producción"],
-      "riesgos": ["Verifica que el equipo necesario esté disponible"]
+      "label": "Suggested rotation B",
+      "sequence": ["wheat", "peanut", "forage_grass"],
+      "is_current": false,
+      "scores": { "climate": 80, "soil": 78, "market": 75, "total": 78.9 },
+      "why": "Balances income potential and soil health, with forage as a possible additional source of income.",
+      "evidence": ["Historical yields from USDA NASS"],
+      "benefits": ["Forage may provide additional income"],
+      "gaps": ["Production costs are not included"],
+      "risks": ["Check that the required equipment is available"]
     }
   ],
-  "notas_datos": [
-    "La humedad del suelo de NASA POWER está modelada, no observada directamente por satélite.",
-    "Los valores de este archivo son datos de prueba, no mediciones de una finca específica.",
-    "Los datos en vivo de clima, suelo, satélite y mercado local aún no están conectados."
+  "data_notes": [
+    "NASA POWER soil moisture is modeled, not directly observed by satellite.",
+    "Values in this file are test data, not measurements from a specific farm.",
+    "Live climate, soil, satellite, and local market data are not connected yet."
   ],
-  "disclaimer": "Esta herramienta apoya las decisiones de la finca; no reemplaza el consejo de un experto agrícola local.",
-  "informe_agente": null
+  "disclaimer": "This tool supports farm decisions; it does not replace advice from a local agricultural expert.",
+  "agent_report": null
 }

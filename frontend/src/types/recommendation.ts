@@ -1,10 +1,10 @@
 import type {
-  IdCultivo,
-  Prioridad,
-  RespuestaRecomendacion,
-  ResultadoRotacion,
+  CropId,
+  Priority,
+  RecommendResponse,
+  RotationResult,
 } from "@/types/contracts";
 
-export type { IdCultivo, Prioridad };
-export type Rotacion = ResultadoRotacion;
-export type Recomendacion = RespuestaRecomendacion;
+export type { CropId, Priority };
+export type Rotation = RotationResult;
+export type Recommendation = RecommendResponse;

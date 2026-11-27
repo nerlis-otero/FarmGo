@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   outputFileTracingRoot: path.resolve(__dirname, ".."),
   outputFileTracingIncludes: {
-    "/api/cultivos": ["../data/crops.csv"],
+    "/api/crops": ["../data/crops.csv"],
   },
   turbopack: {
     root: path.resolve(__dirname, ".."),

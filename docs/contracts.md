@@ -8,47 +8,47 @@ Si necesitas cambiar un formato: avisa al integrante 1 y actualiza **los tres ar
 
 1. Los agentes especializados analizan clima, suelo/rotación y mercado; un juez resume sus resultados.
 2. **Los números los calcula el código** (motor de puntuación), nunca el modelo.
-3. **No se inventan datos.** Lo que falte queda en `None`/`null` y se anota en `faltantes`.
+3. **No se inventan datos.** Lo que falte queda en `None`/`null` y se anota en `gaps`.
 4. La humedad del suelo de NASA POWER es **modelada**, no observada por satélite.
 5. Siempre se comparan **3 rotaciones**: la actual y 2 sugeridas.
 
 ## Identificadores fijos
 
-- **Cultivos (`IdCultivo`):** `maiz`, `algodon`, `sorgo`, `soja`, `trigo`, `mani`, `avena_cobertura`, `pasto_forraje`
-- **Prioridades (`Prioridad`):** `ganancia`, `agua_ahorro`, `suelo_salud`, `equilibrado`
-- **Fincas de ejemplo:** `finca_1`, `finca_2`, `finca_3` (ver `data/farms.json`)
+- **Cultivos (`CropId`):** `corn`, `cotton`, `sorghum`, `soybean`, `wheat`, `peanut`, `oats_cover`, `forage_grass`
+- **Prioridades (`Priority`):** `profit`, `water_saving`, `soil_health`, `balanced`
+- **Fincas de ejemplo:** `farm_1`, `farm_2`, `farm_3` (ver `data/farms.json`)
 - **Llave de clima:** `county_fips` (5 dígitos). **Suelo y cultivos:** por punto (lat/lon).
-- **Petición:** `id_finca` o un par de coordenadas válidas `lat`/`lon`, `prioridad` y, de forma opcional,
-  `cultivos_actuales` (cultivos seleccionados del catálogo).
+- **Petición:** `farm_id` o un par de coordenadas válidas `lat`/`lon`, `priority` y, de forma opcional,
+  `current_crops` (cultivos seleccionados del catálogo).
 
 ## Pesos por prioridad (propuesta, ajustar en la reunión)
 
 | Prioridad | clima | suelo | mercado |
 |---|---|---|---|
-| Ganancia | 0.25 | 0.15 | 0.60 |
-| Agua Ahorro | 0.55 | 0.30 | 0.15 |
-| Suelo Salud | 0.20 | 0.60 | 0.20 |
-| Equilibrado | 0.35 | 0.35 | 0.30 |
+| Profit | 0.25 | 0.15 | 0.60 |
+| Water Saving | 0.55 | 0.30 | 0.15 |
+| Soil Health | 0.20 | 0.60 | 0.20 |
+| Balanced | 0.35 | 0.35 | 0.30 |
 
 `total = clima·w_clima + suelo·w_suelo + mercado·w_mercado` (puntajes de 0 a 100).
 
 ## Flujo y responsables
 
 ```
-POST /recomendar (SolicitudRecomendacion)
+POST /recommend (RecommendRequest)
    ├─ Si recibe lat/lon: obtiene clima de NASA POWER para ese punto y puntúa
    │  plantillas de data/rotations.csv con perfiles de data/crops.csv.
-   ├─ Usa cultivos_actuales como línea base de la rotación actual.
+   ├─ Usa current_crops como línea base de la rotación actual.
    ├─ Usa los CSV estatales de NASS disponibles para una señal de mercado.
    ├─ Para coordenadas, ejecuta los agentes de clima, suelo y mercado, discusión y juez.
-   └─ Devuelve 3 rotaciones y, para coordenadas, el informe multiagente (RespuestaRecomendacion).
+   └─ Devuelve 3 rotaciones y, para coordenadas, el informe multiagente (RecommendResponse).
 ```
 
-`informe_agente` contiene los resúmenes y puntajes de cada agente, sus posiciones y desacuerdos
+`agent_report` contiene los resúmenes y puntajes de cada agente, sus posiciones y desacuerdos
 en la discusión, y el veredicto final con nivel de confianza, recomendaciones, datos faltantes
 y aspectos que el agricultor debe revisar. Si el juez no está disponible, se presenta un
 veredicto preliminar de confianza baja y se indica explícitamente que faltó su revisión.
-Las fincas de ejemplo guardadas no ejecutan agentes y devuelven `informe_agente: null`.
+Las fincas de ejemplo guardadas no ejecutan agentes y devuelven `agent_report: null`.
 
 ## Qué recibe y devuelve cada pieza
 
@@ -58,11 +58,11 @@ Las fincas de ejemplo guardadas no ejecutan agentes y devuelven `informe_agente:
 | Rotación | prioridad + perfiles | 2 plantillas sugeridas | `data/rotations.csv` y `data/crops.csv` |
 | Suelo | características de cultivos | Puntaje potencial de rotación | Reglas de la app; todavía no mide SSURGO en la parcela |
 | Mercado | cultivo | Historial estatal disponible | USDA NASS; no es precio local ni margen |
-| API | `SolicitudRecomendacion` (id_finca o lat/lon, prioridad y cultivos_actuales) | `RespuestaRecomendacion` | FastAPI |
+| API | `RecommendRequest` (farm_id o lat/lon, prioridad y current_crops) | `RecommendResponse` | FastAPI |
 
 Para una ubicación marcada, NASA POWER usa las coordenadas del mapa. Los puntajes de suelo se basan
 en perfiles preliminares del catálogo, y los de mercado usan archivos NASS estatales cuando existen.
-La demostración no debe presentarlos como mediciones de suelo ni precios específicos del condado. Si NASA
+La demo no debe presentarlos como mediciones de suelo ni precios específicos del condado. Si NASA
 POWER no está disponible, el frontend muestra el mock de Lubbock e indica que no usó las coordenadas.
 
 Los campos exactos de cada modelo están en `backend/app/contracts.py` (los JSON Schema se generan en `docs/schemas/`).
@@ -71,15 +71,15 @@ Los campos exactos de cada modelo están en `backend/app/contracts.py` (los JSON
 
 El prompt vive en `prompts/` y exige:
 
-- usar **solo** los datos de `RotacionPuntuada` (puntajes, `hechos`, `reglas_aplicadas`);
-- **no inventar cifras**: toda cifra en `evidencia` debe aparecer en `hechos`;
-- reportar lo que falte en `faltantes`;
-- devolver **solo** un JSON que cumpla `SalidaLLM`, con una explicación por cada `rotacion_id` recibido;
+- usar **solo** los datos de `ScoredRotation` (puntajes, `facts`, `rules_applied`);
+- **no inventar cifras**: toda cifra en `evidence` debe aparecer en `facts`;
+- reportar lo que falte en `gaps`;
+- devolver **solo** un JSON que cumpla `LLMOutput`, con una explicación por cada `rotation_id` recibido;
 - no cambiar puntajes ni el orden de las rotaciones;
 - recordar que la decisión final es del agricultor.
 
-Si la respuesta no valida contra `SalidaLLM`, el backend reintenta una vez; si vuelve a fallar, devuelve la
-rotación con `porque` genérico y `faltantes: ["Explicación no disponible"]`.
+Si la respuesta no valida contra `LLMOutput`, el backend reintenta una vez; si vuelve a fallar, devuelve la
+rotación con `why` genérico y `gaps: ["Explicación no disponible"]`.
 
 ## Chatbot (`POST /chat`)
 
@@ -89,25 +89,25 @@ Usa GPT-OSS 20B como filtro de alcance y GPT-OSS 120B con herramientas para resp
 **Petición**
 ```json
 {
-  "message": "¿Es el sorgo una buena opción con poca lluvia?",
-  "historial": [
+  "message": "Is sorghum a good option with little rain?",
+  "history": [
     { "role": "user", "content": "..." },
     { "role": "assistant", "content": "..." }
   ],
   "lat": 31.5,
   "lon": -100.4,
-  "prioridad": "agua_ahorro",
-  "ultimo_veredicto": {}
+  "priority": "water_saving",
+  "last_verdict": {}
 }
 ```
 
 | Campo | Obligatorio | Notas |
 |---|---|---|
 | `message` | sí | Mensaje actual del usuario |
-| `historial` | no | Mensajes previos, SIN incluir el actual. El backend usa los últimos 8 |
+| `history` | no | Mensajes previos, SIN incluir el actual. El backend usa los últimos 8 |
 | `lat`, `lon` | no | Ubicación de la finca |
-| `prioridad` | no | Mismos valores que `/recomendar` (ver "Identificadores fijos") |
-| `ultimo_veredicto` | no | Último `RespuestaRecomendacion` (o su `informe_agente`) para que el chat pueda explicarlo |
+| `priority` | no | Mismos valores que `/recommend` (ver "Identificadores fijos") |
+| `last_verdict` | no | Último `RecommendResponse` (o su `agent_report`) para que el chat pueda explicarlo |
 
 **Respuesta**
 ```json

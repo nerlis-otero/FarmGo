@@ -19,7 +19,7 @@ def _resolve_groq_model(model_name: str | None, default: str) -> str:
         return default
     return model_name
 
-MODEL_SUELO  = _resolve_groq_model(os.getenv("MODEL_SUELO"),  "llama-3.1-8b-instant")
+MODEL_SOIL  = _resolve_groq_model(os.getenv("MODEL_SOIL"),  "llama-3.1-8b-instant")
 MODEL_FAST  = _resolve_groq_model(os.getenv("MODEL_FAST"),  "llama-3.1-8b-instant")
 MODEL_JUDGE = _resolve_groq_model(os.getenv("MODEL_JUDGE"), "llama-3.3-70b-versatile")
 

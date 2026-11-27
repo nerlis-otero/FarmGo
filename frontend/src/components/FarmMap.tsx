@@ -33,7 +33,7 @@ function Recenter({ position }: { position: [number, number] | null }) {
   return null;
 }
 
-export default function FincaMap({ position, onSelect }: Props) {
+export default function FarmMap({ position, onSelect }: Props) {
   // Next 16 hides and shows pages without unmounting them, and Leaflet does not
   // support reusing its container. Create the map only while the page is visible
   // and destroy it when the page is hidden.
@@ -55,7 +55,7 @@ export default function FincaMap({ position, onSelect }: Props) {
       center={[31.5, -99.5]}
       zoom={6}
       className="h-48 w-full rounded-xl border border-navy/20 sm:h-52"
-      aria-label="Mapa de Texas. Haz clic para marcar la ubicación de tu finca."
+      aria-label="Map of Texas. Click to mark your farm location."
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

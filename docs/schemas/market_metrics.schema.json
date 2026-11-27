@@ -1,22 +1,22 @@
 {
   "$defs": {
-    "IdCultivo": {
+    "CropId": {
       "enum": [
-        "maiz",
-        "algodon",
-        "sorgo",
-        "soja",
-        "trigo",
-        "mani",
-        "avena_cobertura",
-        "pasto_forraje"
+        "corn",
+        "cotton",
+        "sorghum",
+        "soybean",
+        "wheat",
+        "peanut",
+        "oats_cover",
+        "forage_grass"
       ],
-      "title": "IdCultivo",
+      "title": "CropId",
       "type": "string"
     },
-    "CultivoMercado": {
+    "CropMarket": {
       "properties": {
-        "precio": {
+        "price": {
           "anyOf": [
             {
               "type": "number"
@@ -26,9 +26,9 @@
             }
           ],
           "default": null,
-          "title": "Precio"
+          "title": "Price"
         },
-        "precio_unit": {
+        "price_unit": {
           "anyOf": [
             {
               "type": "string"
@@ -38,9 +38,9 @@
             }
           ],
           "default": null,
-          "title": "Precio por unidad"
+          "title": "Price Unit"
         },
-        "typical_rendimiento": {
+        "typical_yield": {
           "anyOf": [
             {
               "type": "number"
@@ -50,9 +50,9 @@
             }
           ],
           "default": null,
-          "title": "Rendimiento típico"
+          "title": "Typical Yield"
         },
-        "rendimiento_unit": {
+        "yield_unit": {
           "anyOf": [
             {
               "type": "string"
@@ -62,15 +62,15 @@
             }
           ],
           "default": null,
-          "title": "Rendimiento por unidad"
+          "title": "Yield Unit"
         },
-        "precio_tendencia": {
+        "price_trend": {
           "anyOf": [
             {
               "enum": [
-                "alza",
-                "estable",
-                "baja"
+                "up",
+                "flat",
+                "down"
               ],
               "type": "string"
             },
@@ -79,36 +79,36 @@
             }
           ],
           "default": null,
-          "title": "Precio Tendencia"
+          "title": "Price Trend"
         }
       },
-      "title": "CultivoMercado",
+      "title": "CropMarket",
       "type": "object"
     }
   },
   "description": "Módulo del integrante 4. Fuente: USDA NASS QuickStats.",
   "properties": {
-    "cultivos": {
+    "crops": {
       "additionalProperties": {
         "$ref": "#/$defs/CropMarket"
       },
       "propertyNames": {
         "$ref": "#/$defs/CropId"
       },
-      "title": "Cultivos",
+      "title": "Crops",
       "type": "object"
     },
-    "faltantes": {
+    "gaps": {
       "items": {
         "type": "string"
       },
-      "title": "Faltantes",
+      "title": "Gaps",
       "type": "array"
     }
   },
   "required": [
-    "cultivos"
+    "crops"
   ],
-  "title": "MetricasMercado",
+  "title": "MarketMetrics",
   "type": "object"
 }

@@ -1,12 +1,12 @@
 {
   "$defs": {
-    "CultivoHistorialItem": {
+    "CropHistoryItem": {
       "properties": {
         "year": {
-          "title": "Año",
+          "title": "Year",
           "type": "integer"
         },
-        "id_cultivo": {
+        "crop_id": {
           "anyOf": [
             {
               "$ref": "#/$defs/CropId"
@@ -18,7 +18,7 @@
           "default": null
         },
         "cdl_name": {
-          "title": "Nombre CDL",
+          "title": "Cdl Name",
           "type": "string"
         }
       },
@@ -26,27 +26,27 @@
         "year",
         "cdl_name"
       ],
-      "title": "CultivoHistorialItem",
+      "title": "CropHistoryItem",
       "type": "object"
     },
-    "IdCultivo": {
+    "CropId": {
       "enum": [
-        "maiz",
-        "algodon",
-        "sorgo",
-        "soja",
-        "trigo",
-        "mani",
-        "avena_cobertura",
-        "pasto_forraje"
+        "corn",
+        "cotton",
+        "sorghum",
+        "soybean",
+        "wheat",
+        "peanut",
+        "oats_cover",
+        "forage_grass"
       ],
-      "title": "IdCultivo",
+      "title": "CropId",
       "type": "string"
     },
-    "MetricasSuelo": {
-      "description": "Fuente: SSURGO (Suelo Datos Access).",
+    "SoilMetrics": {
+      "description": "Fuente: SSURGO (Soil Data Access).",
       "properties": {
-        "textura": {
+        "texture": {
           "anyOf": [
             {
               "type": "string"
@@ -56,9 +56,9 @@
             }
           ],
           "default": null,
-          "title": "Textura"
+          "title": "Texture"
         },
-        "drenaje_class": {
+        "drainage_class": {
           "anyOf": [
             {
               "type": "string"
@@ -68,9 +68,9 @@
             }
           ],
           "default": null,
-          "title": "Drenaje Class"
+          "title": "Drainage Class"
         },
-        "organico_materia_pct": {
+        "organic_matter_pct": {
           "anyOf": [
             {
               "type": "number"
@@ -80,9 +80,9 @@
             }
           ],
           "default": null,
-          "title": "Organico Materia Pct"
+          "title": "Organic Matter Pct"
         },
-        "pendiente_pct": {
+        "slope_pct": {
           "anyOf": [
             {
               "type": "number"
@@ -92,9 +92,9 @@
             }
           ],
           "default": null,
-          "title": "Pendiente Pct"
+          "title": "Slope Pct"
         },
-        "erodabilidad_k": {
+        "erodibility_k": {
           "anyOf": [
             {
               "type": "number"
@@ -104,26 +104,26 @@
             }
           ],
           "default": null,
-          "title": "Erodabilidad K"
+          "title": "Erodibility K"
         }
       },
-      "title": "MetricasSuelo",
+      "title": "SoilMetrics",
       "type": "object"
     }
   },
   "description": "Módulo del integrante 3. Fuentes: SSURGO + CropScape.",
   "properties": {
-    "suelo": {
+    "soil": {
       "$ref": "#/$defs/SoilMetrics"
     },
-    "historial_cultivos": {
+    "crop_history": {
       "items": {
         "$ref": "#/$defs/CropHistoryItem"
       },
-      "title": "Cultivo Historial",
+      "title": "Crop History",
       "type": "array"
     },
-    "actual_rotacion": {
+    "current_rotation": {
       "anyOf": [
         {
           "items": {
@@ -136,19 +136,19 @@
         }
       ],
       "default": null,
-      "title": "Rotación actual"
+      "title": "Current Rotation"
     },
-    "faltantes": {
+    "gaps": {
       "items": {
         "type": "string"
       },
-      "title": "Faltantes",
+      "title": "Gaps",
       "type": "array"
     }
   },
   "required": [
-    "suelo"
+    "soil"
   ],
-  "title": "MetricasRotacionSuelo",
+  "title": "SoilRotationMetrics",
   "type": "object"
 }
